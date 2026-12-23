@@ -31,6 +31,10 @@ class Check:
     note: str = ""
     group: str = "api"
     tags: list[str] = field(default_factory=list)
+    # fixture mode answers every geocode with the same place, so checks that assert
+    # what the user *typed* resolved cannot mean anything there. They are skipped
+    # rather than reported as failures.
+    requires_live: bool = False
 
 
 # --- helpers ---------------------------------------------------------------
@@ -79,11 +83,29 @@ def _providers(p: dict) -> Problem:
 
 
 def _current(p: dict) -> Problem:
-    _num(_need(p, "current", "temperature"), "current.temperature")
+    temperature = _need(p, "current", "temperature")
+    _num(temperature, "current.temperature")
+    if not -60 <= temperature <= 60:
+        raise AssertionError(f"current.temperature out of range: {temperature}")
     _need(p, "current", "condition", "code")
     _need(p, "units", "temperature")
-    if _need(p, "location", "country_code") != "PK":
-        raise AssertionError("'Hyderabad, Pakistan' did not resolve to Pakistan")
+    _need(p, "location", "timezone")
+    if len(_need(p, "location", "country_code")) != 2:
+        raise AssertionError("location.country_code is not an ISO 3166 code")
+    return None
+
+
+def _qualifier(p: dict) -> Problem:
+    """'City, Country' has to disambiguate: there are two Hyderabads, 1600 km apart."""
+    results = _need(p, "results")
+    if not results:
+        raise AssertionError("no geocoding results")
+    top = results[0]
+    if top.get("country_code") != "PK":
+        raise AssertionError(f"top hit for 'Hyderabad, Pakistan' is "
+                             f"{top.get('country_code')}, not PK")
+    if abs(_num(top.get("latitude"), "latitude") - 25.39689) > 0.5:
+        raise AssertionError("top hit is not the Pakistani Hyderabad")
     return None
 
 
@@ -158,12 +180,21 @@ def _forecast_sections(p: dict) -> Problem:
 
 
 def _aggregate(p: dict) -> Problem:
+    used = _need(p, "consensus", "providers_used")
+    if not used:
+        raise AssertionError("no provider contributed to the merge")
+    if not any(source.get("ok") for source in _need(p, "sources")):
+        raise AssertionError("every source is marked failed")
+    _num(_need(p, "current", "temperature"), "current.temperature")
+    if not _need(p, "daily"):
+        raise AssertionError("no daily forecast was merged")
     fields = _need(p, "consensus", "fields")
-    if not fields:
-        raise AssertionError("consensus report is empty")
-    entry = fields[0]
-    for key in ("field", "n", "agreement"):
-        _need(entry, key)
+    if len(used) > 1:
+        # agreement is only meaningful between sources; one provider cannot disagree
+        if not fields:
+            raise AssertionError("two providers merged but nothing was compared")
+        for key in ("field", "n", "agreement"):
+            _need(fields[0], key)
     return None
 
 
@@ -274,7 +305,10 @@ CHECKS: list[Check] = [
           group="mirror", note="caller-supplied bodies, server-side parsing"),
     Check("raw", "GET", "/v1/raw/open_meteo?q=Hyderabad,%20Pakistan&days=1&hours=1",
           verify=_raw, group="debug"),
-    Check("geocode", "GET", "/v1/geocode?q=Karachi&limit=3", verify=_geocode),
+    Check("geocode-qualifier", "GET", "/v1/geocode?q=Hyderabad,%20Pakistan&count=3",
+          verify=_qualifier, requires_live=True,
+          note="'City, Country' picks the right one of the two Hyderabads"),
+    Check("geocode", "GET",  "/v1/geocode?q=Karachi&limit=3", verify=_geocode),
     Check("units-imperial", "GET", "/v1/current?q=London&units=imperial",
           verify=lambda p: None if p["units"]["temperature"] == "°F"
           else (_ for _ in ()).throw(AssertionError("imperial did not switch units")),
@@ -289,18 +323,39 @@ CHECKS: list[Check] = [
 ]
 
 
-async def run(app, *, timeout: float = 25.0) -> dict:
-    """Run every check concurrently against `app` and summarise the result."""
+async def run(app=None, *, timeout: float = 25.0, base_url: str | None = None) -> dict:
+    """Run every check concurrently and summarise the result.
+
+    Either pass an ASGI `app` to test in-process (what ``/v1/selftest`` does, and what
+    a cold-start health check should do), or a `base_url` to test a deployment over the
+    network (what ``python -m weatherapi verify <url>`` does).
+    """
+    if app is None and base_url is None:
+        raise ValueError("pass an ASGI app or a base_url")
     started = time.perf_counter()
-    transport = httpx.ASGITransport(app=app)
     semaphore = asyncio.Semaphore(6)
 
-    async with httpx.AsyncClient(transport=transport, base_url="http://selftest",
-                                 timeout=timeout) as client:
+    client_args: dict[str, Any] = {"timeout": timeout}
+    if base_url is None:
+        client_args.update(transport=httpx.ASGITransport(app=app), base_url="http://selftest")
+    else:
+        client_args.update(base_url=base_url.rstrip("/"), follow_redirects=False)
+
+    async with httpx.AsyncClient(**client_args) as client:
+        offline = False
+        try:
+            probe = await client.get("/v1/health")
+            offline = bool(probe.json().get("offline"))
+        except Exception:  # a server too broken to answer /v1/health still gets checked
+            pass
 
         async def one(check: Check) -> dict:
             async with semaphore:
                 began = time.perf_counter()
+                if check.requires_live and offline:
+                    return {"check": check.name, "group": check.group, "ok": True,
+                            "status": None, "skipped": True, "note": check.note,
+                            "problem": None, "duration_ms": 0.0}
                 try:
                     response = await client.request(check.method, check.path,
                                                     json=check.body)
@@ -332,7 +387,8 @@ async def run(app, *, timeout: float = 25.0) -> dict:
 
         results = await asyncio.gather(*(one(check) for check in CHECKS))
 
-    passed = [r for r in results if r["ok"]]
+    skipped = [r for r in results if r.get("skipped")]
+    passed = [r for r in results if r["ok"] and not r.get("skipped")]
     failed = [r for r in results if not r["ok"]]
     by_group: dict[str, list[dict]] = {}
     for row in results:
@@ -342,6 +398,7 @@ async def run(app, *, timeout: float = 25.0) -> dict:
         "ok": not failed,
         "passed": len(passed),
         "failed": len(failed),
+        "skipped": len(skipped),
         "total": len(results),
         "duration_ms": round((time.perf_counter() - started) * 1000),
         "groups": {name: {"passed": sum(1 for r in rows if r["ok"]),

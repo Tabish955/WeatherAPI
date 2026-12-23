@@ -250,7 +250,37 @@ def build_parser() -> argparse.ArgumentParser:
 
     selftest = sub.add_parser("selftest", help="run offline invariants (no network)")
     selftest.set_defaults(func=cmd_selftest, is_async=False)
+
+    verify = sub.add_parser("verify", help="check every endpoint of a running deployment")
+    verify.add_argument("base_url", help="e.g. https://weatherapi-gray.vercel.app")
+    verify.add_argument("--timeout", type=float, default=25.0)
+    verify.add_argument("--json", action="store_true", help="print the raw report")
+    verify.set_defaults(func=cmd_verify, is_async=True)
     return parser
+
+
+async def cmd_verify(args) -> int:
+    """Point the same battery at a live URL, so 'it works on my machine' is checkable."""
+    from .api.selftest import run
+
+    report = await run(base_url=args.base_url, timeout=args.timeout)
+    if args.json:
+        print(json.dumps(report, indent=2, default=str))
+    else:
+        print(f"{args.base_url}  version {report.get('version', '?')}")
+        for row in report["checks"]:
+            mark = "skip" if row.get("skipped") else ("pass" if row["ok"] else "FAIL")
+            print(f"  {mark:4} {row['check']:<16} {str(row.get('status') or ''):>4}  "
+                  f"{(row.get('problem') or row.get('note') or '')[:84]}")
+        skipped = report.get("skipped") or 0
+        line = f"\n{report['passed']}/{report['total'] - skipped} passed"
+        if skipped:
+            line += f", {skipped} skipped (fixture mode)"
+        line += f" in {report['duration_ms']:.0f} ms"
+        if not report["ok"]:
+            line += "  -- FAILURES ABOVE"
+        print(line)
+    return 0 if report["ok"] else 1
 
 
 def main(argv: list[str] | None = None) -> int:
