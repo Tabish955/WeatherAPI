@@ -518,6 +518,22 @@ async def selftest(request: Request) -> dict:
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
+@app.get("/v1/debug/request", tags=["debug"])
+async def debug_request(request: Request) -> dict:
+    """What the runtime actually handed us. Is the rewrite eating the path?"""
+    interesting = {"host", "accept", "user-agent", "x-forwarded-for", "x-forwarded-proto",
+                   "x-vercel-original-path", "x-original-path", "x-forwarded-uri",
+                   "x-invoke-path", "x-rewrite-url", "x-vercel-id", "x-matched-path"}
+    headers = {k.lower(): v for k, v in request.headers.items() if k.lower() in interesting}
+    return {
+        "path": request.url.path,
+        "query": request.url.query,
+        "root_path": request.scope.get("root_path"),
+        "raw_path": (request.scope.get("raw_path") or b"").decode("latin-1"),
+        "headers": headers,
+    }
+
+
 @app.get("/v1/raw/{provider_id}", tags=["debug"])
 async def raw(provider_id: str, engine: EngineDep, q: CommonQuery = None,
               lat: LatQuery = None, lon: LonQuery = None, name: str | None = None,
