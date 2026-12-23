@@ -1,0 +1,12 @@
+[
+  {
+    "detailKey": "UK-rain-001",
+    "eventDescription": "Yellow rain warning",
+    "severityCode": "MODERATE",
+    "areaName": "London & South East England",
+    "onsetTimeLocal": "2026-12-23T20:17:04+00:00",
+    "expireTimeLocal": "2026-12-24T08:17:04+00:00",
+    "issueTimeLocal": "2026-12-23T14:17:04+00:00",
+    "headlineText": "Heavy rain may lead to some travel disruption."
+  }
+]

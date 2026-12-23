@@ -1,0 +1,18 @@
+{
+  "suggestions": [
+    {
+      "id": "2643743",
+      "name": "London",
+      "score": 0.98,
+      "geo": {
+        "latitude": 51.5074,
+        "longitude": -0.1278
+      },
+      "container": {
+        "type": "settlement"
+      },
+      "country": "GB",
+      "placeType": "settlement"
+    }
+  ]
+}

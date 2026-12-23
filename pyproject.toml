@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weatherapi"
+version = "0.1.0"
+description = "A normalised, multi-source weather API: one schema over AccuWeather, Timeanddate, Met Office, Weather Underground, MSN, Yahoo, weather.com, BBC and open feeds."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "WeatherAPI contributors" }]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+weatherapi = "weatherapi.cli:main"
+
+[tool.setuptools]
+packages = ["weatherapi", "weatherapi.core", "weatherapi.providers", "weatherapi.api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]

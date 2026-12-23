@@ -1,0 +1,25 @@
+{
+  "latitude": 51.5074,
+  "longitude": -0.1278,
+  "timezone": "Europe/London",
+  "current_units": {
+    "us_aqi": "USAQI"
+  },
+  "current": {
+    "time": "2026-12-23T14:17",
+    "european_aqi": 28.0,
+    "us_aqi": 34.0,
+    "pm10": 12.4,
+    "pm2_5": 7.8,
+    "carbon_monoxide": 210.0,
+    "nitrogen_dioxide": 18.2,
+    "sulphur_dioxide": 3.1,
+    "ozone": 62.0,
+    "alder_pollen": 0.0,
+    "birch_pollen": 4.2,
+    "grass_pollen": 11.6,
+    "mugwort_pollen": 0.0,
+    "olive_pollen": 0.0,
+    "ragweed_pollen": 0.0
+  }
+}

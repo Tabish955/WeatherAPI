@@ -1,0 +1,22 @@
+{
+  "observations": [
+    {
+      "stationID": "ILONDON123",
+      "obsTimeUtc": "2026-12-23T14:17:04Z",
+      "humidity": 80,
+      "winddir": 235,
+      "uv": 1,
+      "metric": {
+        "temp": 11.2,
+        "heatIndex": 11.2,
+        "dewpt": 8.0,
+        "windChill": 10.1,
+        "pressure": 1013.1,
+        "precipRate": 0.0,
+        "precipTotal": 0.4,
+        "windSpeed": 14.0,
+        "windGust": 25.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "station": {
+    "name": "London Heathrow",
+    "distance": {
+      "km": 22.4,
+      "miles": 13.9
+    },
+    "latitude": 51.479,
+    "longitude": -0.449
+  },
+  "observations": [
+    {
+      "localTime": "2026-12-23T14:17:04+0000",
+      "localDate": "2026-12-23",
+      "temperature": {
+        "C": 11,
+        "F": 52
+      },
+      "wind": {
+        "windSpeedMph": 9,
+        "windSpeedKph": 15,
+        "windDirection": "SW",
+        "windDirectionFull": "South West",
+        "windDirectionAbbreviation": "SW"
+      },
+      "humidityPercent": 79,
+      "pressureMb": 1013,
+      "pressureDirection": "Falling",
+      "visibility": "GO",
+      "updateTimestamp": "2026-12-23T14:17:04Z"
+    }
+  ]
+}

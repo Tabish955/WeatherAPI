@@ -1,0 +1,42 @@
+{
+  "SiteRep": {
+    "Wx": {
+      "Param": []
+    },
+    "DV": {
+      "dataDate": "2026-12-23T14:17:04Z",
+      "type": "SiteList",
+      "Location": {
+        "Location": [
+          {
+            "i": "3772",
+            "lat": "51.4790",
+            "lon": "-0.4490",
+            "name": "LONDON/HEATHROW",
+            "country": "ENGLAND",
+            "continent": "EUROPE",
+            "elevation": "25.0"
+          },
+          {
+            "i": "3840",
+            "lat": "51.5050",
+            "lon": "-0.1180",
+            "name": "LONDON",
+            "country": "ENGLAND",
+            "continent": "EUROPE",
+            "elevation": "14.0"
+          },
+          {
+            "i": "3503",
+            "lat": "55.1180",
+            "lon": "-3.5560",
+            "name": "EDINBURGH",
+            "country": "SCOTLAND",
+            "continent": "EUROPE",
+            "elevation": "41.0"
+          }
+        ]
+      }
+    }
+  }
+}

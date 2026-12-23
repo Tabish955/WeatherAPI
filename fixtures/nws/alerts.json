@@ -1,0 +1,22 @@
+{
+  "features": [
+    {
+      "id": "urn:nws:alert:1",
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:nws:alert:1",
+        "event": "Flood Watch",
+        "severity": "Moderate",
+        "urgency": "Expected",
+        "certainty": "Likely",
+        "areaDesc": "New York (Manhattan); Bronx",
+        "onset": "2026-12-23T14:17:04Z",
+        "expires": "2026-12-24T08:17:04Z",
+        "sent": "2026-12-23T14:17:04Z",
+        "description": "Heavy rainfall may cause flooding in low-lying areas.",
+        "instruction": "Monitor later forecasts and be alert for possible flood warnings.",
+        "headline": "Flood Watch issued for New York City",
+        "senderName": "NWS New York NY"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Runtime state (cache DB, recorded live payloads)
+.cache/
+fixtures/live/
+
+# Local agent skills — installed per-workspace, never part of the repo
+.agents/
+.claude/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/

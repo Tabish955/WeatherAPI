@@ -1,0 +1,1446 @@
+{
+  "properties": {
+    "periods": [
+      {
+        "number": 1,
+        "startTime": "2026-12-23T14:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 64,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 68
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 0
+        }
+      },
+      {
+        "number": 2,
+        "startTime": "2026-12-23T15:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 66,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 69
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 7
+        }
+      },
+      {
+        "number": 3,
+        "startTime": "2026-12-23T16:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 70
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 14
+        }
+      },
+      {
+        "number": 4,
+        "startTime": "2026-12-23T17:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 71
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 21
+        }
+      },
+      {
+        "number": 5,
+        "startTime": "2026-12-23T18:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 72
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 28
+        }
+      },
+      {
+        "number": 6,
+        "startTime": "2026-12-23T19:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 66,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 73
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 35
+        }
+      },
+      {
+        "number": 7,
+        "startTime": "2026-12-23T20:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 64,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 74
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 42
+        }
+      },
+      {
+        "number": 8,
+        "startTime": "2026-12-23T21:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 62,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 75
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 4
+        }
+      },
+      {
+        "number": 9,
+        "startTime": "2026-12-23T22:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 60,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 76
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 11
+        }
+      },
+      {
+        "number": 10,
+        "startTime": "2026-12-23T23:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 58,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 68
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 18
+        }
+      },
+      {
+        "number": 11,
+        "startTime": "2026-12-24T00:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 56,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 69
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 25
+        }
+      },
+      {
+        "number": 12,
+        "startTime": "2026-12-24T01:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 54,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 70
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 32
+        }
+      },
+      {
+        "number": 13,
+        "startTime": "2026-12-24T02:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 52,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 71
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 39
+        }
+      },
+      {
+        "number": 14,
+        "startTime": "2026-12-24T03:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 50,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 72
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 1
+        }
+      },
+      {
+        "number": 15,
+        "startTime": "2026-12-24T04:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 73
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 8
+        }
+      },
+      {
+        "number": 16,
+        "startTime": "2026-12-24T05:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 74
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 15
+        }
+      },
+      {
+        "number": 17,
+        "startTime": "2026-12-24T06:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 75
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 22
+        }
+      },
+      {
+        "number": 18,
+        "startTime": "2026-12-24T07:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 50,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 76
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 29
+        }
+      },
+      {
+        "number": 19,
+        "startTime": "2026-12-24T08:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 52,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 68
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 36
+        }
+      },
+      {
+        "number": 20,
+        "startTime": "2026-12-24T09:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 54,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 69
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 43
+        }
+      },
+      {
+        "number": 21,
+        "startTime": "2026-12-24T10:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 56,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 70
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 5
+        }
+      },
+      {
+        "number": 22,
+        "startTime": "2026-12-24T11:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 58,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 71
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 12
+        }
+      },
+      {
+        "number": 23,
+        "startTime": "2026-12-24T12:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 60,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 72
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 19
+        }
+      },
+      {
+        "number": 24,
+        "startTime": "2026-12-24T13:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 62,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 73
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 26
+        }
+      },
+      {
+        "number": 25,
+        "startTime": "2026-12-24T14:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 64,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 74
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 33
+        }
+      },
+      {
+        "number": 26,
+        "startTime": "2026-12-24T15:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 66,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 75
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 40
+        }
+      },
+      {
+        "number": 27,
+        "startTime": "2026-12-24T16:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 76
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 2
+        }
+      },
+      {
+        "number": 28,
+        "startTime": "2026-12-24T17:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 68
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 9
+        }
+      },
+      {
+        "number": 29,
+        "startTime": "2026-12-24T18:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 69
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 16
+        }
+      },
+      {
+        "number": 30,
+        "startTime": "2026-12-24T19:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 66,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 70
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 23
+        }
+      },
+      {
+        "number": 31,
+        "startTime": "2026-12-24T20:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 64,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 71
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 30
+        }
+      },
+      {
+        "number": 32,
+        "startTime": "2026-12-24T21:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 62,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 72
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 37
+        }
+      },
+      {
+        "number": 33,
+        "startTime": "2026-12-24T22:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 60,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 73
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 44
+        }
+      },
+      {
+        "number": 34,
+        "startTime": "2026-12-24T23:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 58,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 74
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 6
+        }
+      },
+      {
+        "number": 35,
+        "startTime": "2026-12-25T00:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 56,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 75
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 13
+        }
+      },
+      {
+        "number": 36,
+        "startTime": "2026-12-25T01:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 54,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 76
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 20
+        }
+      },
+      {
+        "number": 37,
+        "startTime": "2026-12-25T02:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 52,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 68
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 27
+        }
+      },
+      {
+        "number": 38,
+        "startTime": "2026-12-25T03:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 50,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 69
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 34
+        }
+      },
+      {
+        "number": 39,
+        "startTime": "2026-12-25T04:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 70
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 41
+        }
+      },
+      {
+        "number": 40,
+        "startTime": "2026-12-25T05:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 71
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 3
+        }
+      },
+      {
+        "number": 41,
+        "startTime": "2026-12-25T06:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 72
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 10
+        }
+      },
+      {
+        "number": 42,
+        "startTime": "2026-12-25T07:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 50,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 73
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 17
+        }
+      },
+      {
+        "number": 43,
+        "startTime": "2026-12-25T08:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 52,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 74
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 24
+        }
+      },
+      {
+        "number": 44,
+        "startTime": "2026-12-25T09:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 54,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 75
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 31
+        }
+      },
+      {
+        "number": 45,
+        "startTime": "2026-12-25T10:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 56,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 76
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 38
+        }
+      },
+      {
+        "number": 46,
+        "startTime": "2026-12-25T11:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 58,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 68
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 0
+        }
+      },
+      {
+        "number": 47,
+        "startTime": "2026-12-25T12:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 60,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 69
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 7
+        }
+      },
+      {
+        "number": 48,
+        "startTime": "2026-12-25T13:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 62,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 70
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 14
+        }
+      },
+      {
+        "number": 49,
+        "startTime": "2026-12-25T14:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 64,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 71
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 21
+        }
+      },
+      {
+        "number": 50,
+        "startTime": "2026-12-25T15:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 66,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 72
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 28
+        }
+      },
+      {
+        "number": 51,
+        "startTime": "2026-12-25T16:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 73
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 35
+        }
+      },
+      {
+        "number": 52,
+        "startTime": "2026-12-25T17:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 74
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 42
+        }
+      },
+      {
+        "number": 53,
+        "startTime": "2026-12-25T18:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 67,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 75
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 4
+        }
+      },
+      {
+        "number": 54,
+        "startTime": "2026-12-25T19:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 66,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 76
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 11
+        }
+      },
+      {
+        "number": 55,
+        "startTime": "2026-12-25T20:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 64,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 68
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 18
+        }
+      },
+      {
+        "number": 56,
+        "startTime": "2026-12-25T21:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 62,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 69
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 25
+        }
+      },
+      {
+        "number": 57,
+        "startTime": "2026-12-25T22:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 60,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 70
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 32
+        }
+      },
+      {
+        "number": 58,
+        "startTime": "2026-12-25T23:00:00+00:00",
+        "isDaytime": true,
+        "temperature": 58,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 71
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 39
+        }
+      },
+      {
+        "number": 59,
+        "startTime": "2026-12-26T00:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 56,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 72
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 1
+        }
+      },
+      {
+        "number": 60,
+        "startTime": "2026-12-26T01:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 54,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 73
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 8
+        }
+      },
+      {
+        "number": 61,
+        "startTime": "2026-12-26T02:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 52,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 74
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 15
+        }
+      },
+      {
+        "number": 62,
+        "startTime": "2026-12-26T03:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 50,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 75
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 22
+        }
+      },
+      {
+        "number": 63,
+        "startTime": "2026-12-26T04:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 76
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 29
+        }
+      },
+      {
+        "number": 64,
+        "startTime": "2026-12-26T05:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 68
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 36
+        }
+      },
+      {
+        "number": 65,
+        "startTime": "2026-12-26T06:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 49,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 69
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 43
+        }
+      },
+      {
+        "number": 66,
+        "startTime": "2026-12-26T07:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 50,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 70
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 5
+        }
+      },
+      {
+        "number": 67,
+        "startTime": "2026-12-26T08:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 52,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 71
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 12
+        }
+      },
+      {
+        "number": 68,
+        "startTime": "2026-12-26T09:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 54,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Light Rain",
+        "detailedForecast": "Light Rain",
+        "relativeHumidity": {
+          "value": 72
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 19
+        }
+      },
+      {
+        "number": 69,
+        "startTime": "2026-12-26T10:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 56,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Sunny",
+        "detailedForecast": "Sunny",
+        "relativeHumidity": {
+          "value": 73
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 26
+        }
+      },
+      {
+        "number": 70,
+        "startTime": "2026-12-26T11:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 58,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Cloudy",
+        "detailedForecast": "Cloudy",
+        "relativeHumidity": {
+          "value": 74
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 33
+        }
+      },
+      {
+        "number": 71,
+        "startTime": "2026-12-26T12:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 60,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Partly Cloudy",
+        "detailedForecast": "Partly Cloudy",
+        "relativeHumidity": {
+          "value": 75
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 40
+        }
+      },
+      {
+        "number": 72,
+        "startTime": "2026-12-26T13:00:00+00:00",
+        "isDaytime": false,
+        "temperature": 62,
+        "temperatureUnit": "F",
+        "windSpeed": "8 to 12 mph",
+        "windDirection": "SW",
+        "shortForecast": "Mostly Cloudy",
+        "detailedForecast": "Mostly Cloudy",
+        "relativeHumidity": {
+          "value": 76
+        },
+        "dewpoint": {
+          "value": 9.0
+        },
+        "probabilityOfPrecipitation": {
+          "value": 2
+        }
+      }
+    ]
+  }
+}

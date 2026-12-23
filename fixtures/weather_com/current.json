@@ -1,0 +1,22 @@
+{
+  "temperature": 11,
+  "temperatureFeelsLike": 10,
+  "dewPoint": 8,
+  "humidity": 78,
+  "pressureMeanSeaLevel": 1013.2,
+  "pressureTendencyTrend": "Falling",
+  "windSpeed": 15,
+  "windGust": 26,
+  "windDirection": 230,
+  "cloudCover": 88,
+  "visibility": 16.1,
+  "uvIndex": 2,
+  "precip1Hour": 0.0,
+  "precipRate": 0.0,
+  "wxPhraseLong": "Cloudy",
+  "iconCode": 7,
+  "dayOrNight": "D",
+  "observationTimeUtc": "2026-12-23T14:17:04+0000",
+  "observationTimeLocal": "2026-12-23T14:17:04+0000",
+  "validTimeLocal": "2026-12-23T14:17:04+0000"
+}
