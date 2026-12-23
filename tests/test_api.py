@@ -39,6 +39,16 @@ def test_root_is_a_json_index(client):
     assert "/v1/current" in paths and "/v1/forecast" in paths
 
 
+def test_no_docs_ui_is_configured():
+    """No rendered surface may be configured at build time, only JSON routes."""
+    from fastapi.routing import APIRoute
+
+    assert app.docs_url is None and app.redoc_url is None
+    served = {route.path for route in app.routes if isinstance(route, APIRoute)}
+    assert not served & {"/docs", "/redoc", "/dashboard", "/widget.js", "/index.html"}
+    assert "/openapi.json" == app.openapi_url
+
+
 def test_no_html_surface_is_served(client):
     """This is an API. Every route answers with data, never a rendered page."""
     for path in ("/docs", "/redoc", "/dashboard", "/widget.js", "/index.html"):

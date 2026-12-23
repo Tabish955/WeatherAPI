@@ -35,8 +35,6 @@ class Check:
     # what the user *typed* resolved cannot mean anything there. They are skipped
     # rather than reported as failures.
     requires_live: bool = False
-    # For routes that answer with HTML or JavaScript, assert the type instead of parsing JSON.
-    content_type: str | None = None
 
 
 # --- helpers ---------------------------------------------------------------
@@ -397,10 +395,6 @@ async def run(app=None, *, timeout: float = 25.0, base_url: str | None = None) -
                     problem = None
                     if response.status_code != check.expect:
                         problem = f"expected {check.expect}, got {response.status_code}"
-                    elif check.content_type is not None:
-                        served = response.headers.get("content-type", "")
-                        if not served.startswith(check.content_type):
-                            problem = f"content-type is {served!r}"
                     elif check.verify is not None:
                         payload = response.json()
                         problem = check.verify(payload)

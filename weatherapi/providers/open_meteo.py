@@ -169,7 +169,7 @@ class OpenMeteo(Provider):
         }
 
     def plan(self, loc: GeoPoint, want: set[str], *, days: int = 7) -> dict[str, str]:
-        """The URLs this provider would fetch, so a browser can fetch them instead."""
+        """The URLs this provider would fetch, so a client with network access can."""
         slots = {"forecast": _url(BASE, self.forecast_params(loc, days))}
         if Section.AIR in want:
             slots["air"] = _url(AIR, self.air_params(loc))
