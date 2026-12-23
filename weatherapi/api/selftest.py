@@ -104,8 +104,10 @@ def _qualifier(p: dict) -> Problem:
     if top.get("country_code") != "PK":
         raise AssertionError(f"top hit for 'Hyderabad, Pakistan' is "
                              f"{top.get('country_code')}, not PK")
-    if abs(_num(top.get("latitude"), "latitude") - 25.39689) > 0.5:
-        raise AssertionError("top hit is not the Pakistani Hyderabad")
+    latitude = top.get("latitude")
+    _num(latitude, "latitude")
+    if abs(latitude - 25.39689) > 0.5:
+        raise AssertionError(f"top hit is not the Pakistani Hyderabad (lat {latitude})")
     return None
 
 
