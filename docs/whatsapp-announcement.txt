@@ -7,6 +7,7 @@ _WHAT IT IS_
 • ~scraping consumer sites per feature~ → one JSON schema, one unit system, one error model
 • Primary source *Open-Meteo* (CC BY 4.0). Astronomy solved in-process (NOAA solar + Meeus lunar), not fetched
 • _No API key, no auth, no SDK_ — a plain GET returns JSON
+• _JSON only_: no HTML, no rendered page, no UI assets, no dashboard
 • Every response carries `sources` (publisher, licence, latency, cache hit) and `warnings`
 
 _COVERAGE_
@@ -41,12 +42,9 @@ _ENGINEERING_
 • Typed failures: `400` invalid parameter, `404` unknown resource, `422` missing location, `502` upstream exhausted
 
 _VERIFICATION_
-• `/v1/selftest` — *25/25 checks passing on production*, content assertions rather than status codes. Last run: 25/25, 1139 ms cold
-• `/docs` interactive reference, `/openapi.json` machine contract
+• `/v1/selftest` — *24/24 checks passing on production*, content assertions rather than status codes. Last run: 24/24, 1142 ms cold
+• `/openapi.json` — machine contract. `/` — JSON index of every endpoint
 • `python -m weatherapi verify <base-url>` — exits non-zero on any failure, usable as a cron monitor
-
-_EMBED_
-```<script src="https://weatherapi-gray.vercel.app/widget.js" data-city="Karachi" data-units="metric" data-days="3"></script>```
 
 _REVIEW REQUEST_
 Submit two reviews: response schema adequacy, and error semantics. Report defects with endpoint, full query string, UTC timestamp and the response body. A report without a reproduction will not be triaged.
