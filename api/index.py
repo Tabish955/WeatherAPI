@@ -58,11 +58,31 @@ def _caller_path(scope: dict[str, Any]) -> str | None:
     return "/"
 
 
+async def _dump_scope(scope: dict[str, Any], send: Any) -> None:
+    """Reply with the raw ASGI scope. Reaching this proves what Vercel handed over."""
+    import json
+
+    flat = {k: v for k, v in scope.items() if k not in {"app", "state", "extensions"}}
+    flat["headers"] = {k.decode("latin-1"): v.decode("latin-1")
+                       for k, v in (scope.get("headers") or [])}
+    for key in ("raw_path", "query_string"):
+        if isinstance(flat.get(key), bytes):
+            flat[key] = flat[key].decode("latin-1")
+    body = json.dumps(flat, default=str, indent=1).encode()
+    await send({"type": "http.response.start", "status": 200,
+                "headers": [(b"content-type", b"application/json"),
+                            (b"cache-control", b"no-store")]})
+    await send({"type": "http.response.body", "body": body})
+
+
 class _RestorePath:
     def __init__(self, app: Any) -> None:
         self.app = app
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") == "http" and b"scope=1" in (scope.get("query_string") or b""):
+            await _dump_scope(scope, send)
+            return
         if scope.get("type") == "http":
             path = _caller_path(scope)
             if path is not None and path != scope.get("path"):
