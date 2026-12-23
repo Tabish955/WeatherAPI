@@ -1,7 +1,7 @@
 # Using this API from a website
 
 Everything below assumes `API` is your deployment origin, e.g.
-`https://weatherapi.vercel.app`. No keys, no auth, no SDK.
+`https://weatherapi-gray.vercel.app`. No keys, no auth, no SDK.
 
 ## CORS
 
@@ -48,7 +48,7 @@ const { temperature, wind_speed } = data.units;   // "°C", "km/h"
 ## Copy-paste client
 
 ```js
-const API = 'https://your-api.vercel.app';
+const API = 'https://weatherapi-gray.vercel.app';
 
 export async function weather(place, { units = 'metric', days = 7, hours = 24 } = {}) {
   const q = new URLSearchParams({ units, days, hours, sections: 'current,hourly,daily,astro,air' });
@@ -89,7 +89,7 @@ and `location.label` comes back filled in.
 If you want a card without writing any of the above:
 
 ```html
-<script src="https://your-api.vercel.app/widget.js"
+<script src="https://weatherapi-gray.vercel.app/widget.js"
         data-city="Hyderabad, Pakistan"
         data-units="metric"
         data-days="3"

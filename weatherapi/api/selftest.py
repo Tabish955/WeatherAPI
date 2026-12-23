@@ -35,6 +35,8 @@ class Check:
     # what the user *typed* resolved cannot mean anything there. They are skipped
     # rather than reported as failures.
     requires_live: bool = False
+    # For routes that answer with HTML or JavaScript, assert the type instead of parsing JSON.
+    content_type: str | None = None
 
 
 # --- helpers ---------------------------------------------------------------
@@ -315,8 +317,13 @@ CHECKS: list[Check] = [
           verify=lambda p: None if p["units"]["temperature"] == "°F"
           else (_ for _ in ()).throw(AssertionError("imperial did not switch units")),
           group="units"),
-    Check("widget", "GET", "/widget.js",
-          verify=lambda p: None, group="static"),
+    Check("landing", "GET", "/", group="static", content_type="text/html",
+          note="the dashboard, served by the same app"),
+    Check("docs", "GET", "/docs", group="static", content_type="text/html",
+          note="interactive reference"),
+    Check("widget", "GET", "/widget.js", group="static",
+          content_type="application/javascript",
+          note="the embeddable card, as JavaScript"),
     Check("error-422", "GET", "/v1/forecast", expect=422, group="errors",
           note="no location supplied"),
     Check("error-404", "GET", "/v1/raw/nope", expect=404, group="errors"),
@@ -364,7 +371,11 @@ async def run(app=None, *, timeout: float = 25.0, base_url: str | None = None) -
                     problem = None
                     if response.status_code != check.expect:
                         problem = f"expected {check.expect}, got {response.status_code}"
-                    elif check.verify is not None and check.path != "/widget.js":
+                    elif check.content_type is not None:
+                        served = response.headers.get("content-type", "")
+                        if not served.startswith(check.content_type):
+                            problem = f"content-type is {served!r}"
+                    elif check.verify is not None:
                         payload = response.json()
                         problem = check.verify(payload)
                     return {

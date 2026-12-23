@@ -60,6 +60,8 @@ own credentials, so they are opt-in: turning them on is a decision you make on p
 
 ## Deploying
 
+**Live now** — <https://weatherapi-gray.vercel.app> (docs at `/docs`, self-test at `/v1/selftest`).
+
 **Vercel** — the repo ships with `vercel.json`, `main.py` and `requirements.txt`, so
 connecting the repository is the whole setup:
 
