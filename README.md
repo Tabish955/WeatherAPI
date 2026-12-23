@@ -60,19 +60,22 @@ own credentials, so they are opt-in: turning them on is a decision you make on p
 
 ## Deploying
 
-**Vercel** — the repo ships with `vercel.json`, `api/index.py` and `requirements.txt`, so
+**Vercel** — the repo ships with `vercel.json`, `main.py` and `requirements.txt`, so
 connecting the repository is the whole setup:
 
 ```bash
 vercel --prod          # or: import the repo at vercel.com/new
 ```
 
-* Framework preset: **Other** (no build step; the Python function is the app).
+* Framework preset: **FastAPI**. `main.py` re-exports the same app the CLI serves, and
+  the preset routes every path to it. Do not add a catch-all rewrite to `/api/index.py`:
+  a rewrite hands the function its *own* path, so every request arrives as
+  `/api/index.py` and 404s. (`/v1/debug/request` shows exactly what the runtime passed.)
 * No environment variables are required. Optional: `WEATHERAPI_PROVIDERS=all`,
   `WEATHERAPI_CACHE_ENABLED=0` (see *Configuration*).
 * The response cache lands in `/tmp` automatically when `VERCEL` is set, because the
   bundle itself is read-only.
-* Every route — including `/` and `/v1/*` — is served by one function via rewrites.
+* After a deploy, prove it from outside: `weatherapi verify https://your-app.vercel.app`.
 
 **Anywhere else** — `uvicorn weatherapi.api.app:app --host 0.0.0.0 --port 8080`, or
 `weatherapi serve`. It is a plain ASGI app: Docker, Fly, Railway, a Raspberry Pi, all fine.
