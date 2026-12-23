@@ -58,6 +58,32 @@ Without that variable only Open-Meteo runs. The rest scrape HTML or carry a publ
 own credentials, so they are opt-in: turning them on is a decision you make on purpose
 (and `/v1/providers` tells you which of them are currently live).
 
+## Deploying
+
+**Vercel** — the repo ships with `vercel.json`, `api/index.py` and `requirements.txt`, so
+connecting the repository is the whole setup:
+
+```bash
+vercel --prod          # or: import the repo at vercel.com/new
+```
+
+* Framework preset: **Other** (no build step; the Python function is the app).
+* No environment variables are required. Optional: `WEATHERAPI_PROVIDERS=all`,
+  `WEATHERAPI_CACHE_ENABLED=0` (see *Configuration*).
+* The response cache lands in `/tmp` automatically when `VERCEL` is set, because the
+  bundle itself is read-only.
+* Every route — including `/` and `/v1/*` — is served by one function via rewrites.
+
+**Anywhere else** — `uvicorn weatherapi.api.app:app --host 0.0.0.0 --port 8080`, or
+`weatherapi serve`. It is a plain ASGI app: Docker, Fly, Railway, a Raspberry Pi, all fine.
+
+**In your own website** — see [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for CORS,
+copy-paste fetch calls, caching advice, error handling, and a drop-in widget:
+
+```html
+<script src="https://your-api.vercel.app/widget.js" data-city="Hyderabad, Pakistan"></script>
+```
+
 ## What you get
 
 | Surface | What it is |
@@ -76,6 +102,7 @@ own credentials, so they are opt-in: turning them on is a decision you make on p
 | `/v1/plan/{provider}` | the upstream URLs a request *would* fetch, for clients that can reach them |
 | `POST /v1/mirror` | run a normal request over bodies the caller fetched — same parser, different socket |
 | `/v1/raw/{provider}` | one publisher's payload, unmerged — for reverse-engineering work |
+| `/widget.js` | a drop-in embeddable card, no dependencies |
 | `/` | a dashboard that renders all of it |
 
 ```bash

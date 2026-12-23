@@ -19,7 +19,7 @@ from typing import Annotated
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from ..core.aggregate import WANT_ALL, Engine, astro_range
 from ..core.astro import resolve_tz
@@ -64,8 +64,15 @@ app = FastAPI(
     ),
     lifespan=lifespan,
 )
+# Public, read-only, keyless: any origin may call it, and a browser preflight must
+# succeed for a website that posts to /v1/mirror from its own origin.
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+    expose_headers=["x-request-id", "server-timing"],
+    max_age=86400,
 )
 
 
@@ -166,16 +173,43 @@ def _units(raw: str) -> UnitSystem:
 
 
 # --- routes -------------------------------------------------------------------
+_FALLBACK_HTML = """<!doctype html><meta charset="utf-8"><title>WeatherAPI</title>
+<style>body{{font:15px/1.6 system-ui,sans-serif;max-width:38rem;margin:12vh auto;padding:0 1.5rem;
+background:#0b0f18;color:#e8eef8}}a{{color:#54d1ff}}code{{background:#141b28;padding:.15em .4em;
+border-radius:4px}}</style>
+<h1>WeatherAPI</h1>
+<p>The API is running. The bundled dashboard was not included in this deployment, so
+this is the plain landing page.</p>
+<ul>
+  <li><a href="/docs">Interactive API docs</a></li>
+  <li><a href="/openapi.json">OpenAPI schema</a></li>
+  <li><a href="/v1/forecast?q=Hyderabad, Pakistan">Example forecast</a></li>
+</ul>
+<p>Call <code>/v1/current?q=City</code> or <code>/v1/forecast?q=City&amp;days=7</code>.</p>
+"""
+
+
 @app.get("/", include_in_schema=False)
 async def index(request: Request):
     if DASHBOARD.exists():
         return HTMLResponse(DASHBOARD.read_text(encoding="utf-8"))
-    return RedirectResponse("/docs")
+    return HTMLResponse(_FALLBACK_HTML)
 
 
 @app.get("/dashboard", include_in_schema=False)
 async def dashboard():
     return RedirectResponse("/")
+
+
+@app.get("/widget.js", include_in_schema=False)
+async def widget():
+    """Drop-in card for embedding on any page: <script src=\"...\" data-city=\"...\">"""
+    path = ROOT / "web" / "widget.js"
+    if not path.exists():
+        raise HTTPException(404, "widget not bundled in this deployment")
+    return Response(path.read_text(encoding="utf-8"),
+                    media_type="application/javascript",
+                    headers={"Cache-Control": "public, max-age=3600"})
 
 
 @app.get("/v1/health", tags=["meta"])

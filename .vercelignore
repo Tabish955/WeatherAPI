@@ -1,0 +1,13 @@
+# Keep the function bundle small and the install fast.
+.venv/
+.agents/
+.claude/
+tests/
+docs/
+fixtures/captured/
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

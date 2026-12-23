@@ -1,0 +1,5 @@
+# Vercel installs from this file (the Python runtime ignores pyproject extras).
+# Pinned to major versions: the API surface we touch is stable, the majors are not.
+fastapi>=0.115,<1.0
+pydantic>=2.7,<3.0
+httpx>=0.27,<1.0

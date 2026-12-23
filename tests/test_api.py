@@ -305,3 +305,29 @@ def test_history_rejects_bad_ranges(client):
                       params={**base, "start": "2026-12-05", "end": "2026-12-01"}).status_code == 422
     assert client.get("/v1/history",
                       params={**base, "start": "1900-01-01", "end": "1900-01-02"}).status_code == 422
+
+
+# --- static assets and browser reachability --------------------------------
+def test_widget_is_served_as_javascript(client):
+    response = client.get("/widget.js")
+    assert response.status_code == 200
+    assert "javascript" in response.headers["content-type"]
+    assert "attachShadow" in response.text          # it must be style-isolated
+    assert "/v1/forecast" in response.text
+
+
+def test_cors_preflight_allows_a_website_to_post(client):
+    response = client.options("/v1/mirror", headers={
+        "Origin": "https://my-site.example",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+    })
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert "POST" in response.headers["access-control-allow-methods"]
+
+
+def test_every_response_is_cross_origin_readable(client):
+    response = client.get("/v1/current", params={"q": "London"},
+                          headers={"Origin": "https://my-site.example"})
+    assert response.headers["access-control-allow-origin"] == "*"

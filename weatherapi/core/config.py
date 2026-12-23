@@ -15,6 +15,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = Path(os.getenv("WEATHERAPI_FIXTURES", ROOT / "fixtures"))
 
+
+def _default_cache_path() -> str:
+    """Where the SQLite response cache lives.
+
+    Serverless platforms give you exactly one writable directory, and it is not the
+    bundle: Vercel and Lambda both mount /tmp for this. Everything else gets the
+    repository-local `.cache/`.
+    """
+    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME") or os.getenv("AWS_EXECUTION_ENV"):
+        return "/tmp/weatherapi.sqlite3"
+    return str(ROOT / ".cache" / "weatherapi.sqlite3")
+
 DEFAULT_UA = (
     "WeatherAPI/0.1 (multi-source weather normaliser; "
     f"{os.getenv('WEATHERAPI_CONTACT', 'https://github.com/Tabish955/WeatherAPI')})"
@@ -60,7 +72,7 @@ class Settings:
 
     # --- caching -----------------------------------------------------------
     cache_path: str = field(default_factory=lambda: os.getenv(
-        "WEATHERAPI_CACHE", str(ROOT / ".cache" / "weatherapi.sqlite3")))
+        "WEATHERAPI_CACHE", _default_cache_path()))
     cache_enabled: bool = field(default_factory=lambda: _bool("WEATHERAPI_CACHE_ENABLED", True))
     # Seconds. Upstreams update on their own schedules; polling faster than this is
     # impolite and gets you blocked, so the TTLs are deliberately generous.
