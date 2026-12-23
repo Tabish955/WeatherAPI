@@ -175,6 +175,23 @@ def _air(p: dict) -> Problem:
     return None
 
 
+def _alerts(p: dict) -> Problem:
+    """Empty is a legitimate answer for alerts. An unexplained empty is a bug."""
+    alerts = _need(p, "alerts")
+    if not isinstance(alerts, list):
+        raise AssertionError("alerts is not a list")
+    if alerts:
+        for key in ("id", "title", "severity"):
+            _need(alerts[0], key)
+    else:
+        explained = (p.get("warnings") or (p.get("consensus") or {}).get("notes") or [])
+        if not explained:
+            raise AssertionError("no alerts, and no warning saying why")
+    _need(p, "location", "latitude")
+    _need(p, "meta", "sections")
+    return None
+
+
 def _forecast_sections(p: dict) -> Problem:
     for section in ("current", "hourly", "daily", "astro"):
         _need(p, section)
@@ -295,6 +312,8 @@ CHECKS: list[Check] = [
           verify=_astro_polar, group="astronomy",
           note="polar night is reported, not faked with a 00:00 sunrise"),
     Check("air", "GET", "/v1/air?q=Hyderabad,%20Pakistan", verify=_air, group="air"),
+    Check("alerts", "GET", "/v1/alerts?q=London", verify=_alerts,
+          note="provider-gated: an empty answer must say why"),
     Check("forecast", "GET", "/v1/forecast?q=Hyderabad,%20Pakistan&days=3&hours=6"
                               "&sections=current,hourly,daily,astro",
           verify=_forecast_sections, note="sections filter honoured"),
