@@ -1,0 +1,52 @@
+🚀Introducing..... *WeatherAPI* — one normalised contract over public weather publishers. Deployed, public, keyless.
+
+_BASE URL_
+```https://weatherapi-gray.vercel.app```
+
+_WHAT IT IS_
+• ~scraping consumer sites per feature~ → one JSON schema, one unit system, one error model
+• Primary source *Open-Meteo* (CC BY 4.0). Astronomy solved in-process (NOAA solar + Meeus lunar), not fetched
+• _No API key, no auth, no SDK_ — a plain GET returns JSON
+• Every response carries `sources` (publisher, licence, latency, cache hit) and `warnings`
+
+_COVERAGE_
+🌡 *Current* — temperature, feels-like, dew point, humidity, pressure, wind/gust/direction/Beaufort, cloud cover, UV
+⏱ *Hourly* — up to 16 days ahead
+📅 *Daily* — min/max, precipitation probability, UV max, wind, condition
+🌅 *Sun* — sunrise, sunset, solar noon, day length, max solar altitude
+🌗 *Twilight* — civil, nautical, astronomical; golden hour and blue hour windows
+🌙 *Moon* — moonrise, moonset, phase, illumination, phase angle
+🫁 *Air quality* — US/EU/UK AQI, PM2.5, PM10, O₃, NO₂, SO₂, CO, pollen
+⚠️ *Alerts* — _provider-gated_ (NWS). Empty answers are explicit, never silent
+🗄 *History* — ERA5 archive, daily and hourly, back decades
+🧭 *Geocoding* — qualifier-aware: `Hyderabad, Pakistan` ≠ `Hyderabad, India`
+📊 *Consensus* — cross-provider spread and disagreement when multiple sources are enabled
+🌐 *Units* — `metric` or `imperial` on every endpoint
+
+_ENDPOINTS_
+```GET /v1/current?q=Karachi```
+```GET /v1/hourly?q=Karachi&hours=24```
+```GET /v1/daily?q=Karachi&days=7```
+```GET /v1/astro?q=Karachi&days=3```
+```GET /v1/air?q=Karachi```
+```GET /v1/alerts?q=Karachi```
+```GET /v1/history?q=Karachi&start=2026-12-01&end=2026-12-07```
+```GET /v1/forecast?q=Karachi&sections=current,hourly,daily,astro```
+```GET /v1/raw/open_meteo?q=Karachi```
+
+_ENGINEERING_
+• Response cache and per-provider circuit breaker; cache relocated to `/tmp` on serverless (read-only bundle)
+• Edge cache `s-maxage=60, stale-while-revalidate=240` on `/v1/*`; `no-store` on `/v1/health` and `/v1/selftest`
+• CORS `*` for `GET/POST/OPTIONS`, 24 h preflight cache
+• Typed failures: `400` invalid parameter, `404` unknown resource, `422` missing location, `502` upstream exhausted
+
+_VERIFICATION_
+• `/v1/selftest` — *25/25 checks passing on production*, content assertions rather than status codes. Last run: 25/25, 1139 ms cold
+• `/docs` interactive reference, `/openapi.json` machine contract
+• `python -m weatherapi verify <base-url>` — exits non-zero on any failure, usable as a cron monitor
+
+_EMBED_
+```<script src="https://weatherapi-gray.vercel.app/widget.js" data-city="Karachi" data-units="metric" data-days="3"></script>```
+
+_REVIEW REQUEST_
+Submit two reviews: response schema adequacy, and error semantics. Report defects with endpoint, full query string, UTC timestamp and the response body. A report without a reproduction will not be triaged.

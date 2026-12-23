@@ -28,11 +28,21 @@ def client():
         yield test_client
 
 
-def test_root_serves_the_dashboard(client):
+def test_root_is_a_json_index(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "text/html" in response.headers["content-type"]
-    assert "WeatherAPI" in response.text
+    assert response.headers["content-type"].startswith("application/json")
+    body = response.json()
+    assert body["format"] == "json"
+    assert body["openapi"] == "/openapi.json"
+    paths = {endpoint["path"] for endpoint in body["endpoints"]}
+    assert "/v1/current" in paths and "/v1/forecast" in paths
+
+
+def test_no_html_surface_is_served(client):
+    """This is an API. Every route answers with data, never a rendered page."""
+    for path in ("/docs", "/redoc", "/dashboard", "/widget.js", "/index.html"):
+        assert client.get(path).status_code == 404, path
 
 
 def test_openapi_and_docs_are_published(client):
@@ -44,7 +54,7 @@ def test_openapi_and_docs_are_published(client):
                   "/v1/health", "/v1/geocode", "/v1/raw/{provider_id}",
                   "/v1/history", "/v1/mirror", "/v1/plan/{provider_id}"):
         assert route in paths
-    assert client.get("/docs").status_code == 200
+    assert client.get("/docs").status_code == 404      # no HTML UI, by design
 
 
 def test_health_reports_cache_and_circuits(client):
@@ -307,15 +317,7 @@ def test_history_rejects_bad_ranges(client):
                       params={**base, "start": "1900-01-01", "end": "1900-01-02"}).status_code == 422
 
 
-# --- static assets and browser reachability --------------------------------
-def test_widget_is_served_as_javascript(client):
-    response = client.get("/widget.js")
-    assert response.status_code == 200
-    assert "javascript" in response.headers["content-type"]
-    assert "attachShadow" in response.text          # it must be style-isolated
-    assert "/v1/forecast" in response.text
-
-
+# --- browser reachability ---------------------------------------------------
 def test_cors_preflight_allows_a_website_to_post(client):
     response = client.options("/v1/mirror", headers={
         "Origin": "https://my-site.example",

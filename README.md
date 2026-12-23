@@ -31,10 +31,8 @@ weatherapi serve --demo    # fixture-backed: works with no egress at all
 ```
 
 `--demo` replays recorded payloads, so it works on a plane, in CI, or in a sandbox with no
-outbound internet (which is where this was built — see *Verification* below). The bundled
-dashboard notices when it is being served sample data and, if the browser has internet,
-fetches Open-Meteo directly and posts the bodies back to `/v1/mirror` for the server to
-parse — same adapter, same merge, no sockets on the server.
+outbound internet (which is where this was built — see *Verification* below). It is a
+server-side mode: the same parsers and the same merge run, only the sockets are gone.
 
 ### Why more than one publisher
 
@@ -82,12 +80,9 @@ vercel --prod          # or: import the repo at vercel.com/new
 **Anywhere else** — `uvicorn weatherapi.api.app:app --host 0.0.0.0 --port 8080`, or
 `weatherapi serve`. It is a plain ASGI app: Docker, Fly, Railway, a Raspberry Pi, all fine.
 
-**In your own website** — see [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for CORS,
-copy-paste fetch calls, caching advice, error handling, and a drop-in widget:
-
-```html
-<script src="https://your-api.vercel.app/widget.js" data-city="Hyderabad, Pakistan"></script>
-```
+**From your own application** — see [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for CORS,
+copy-paste fetch calls, caching advice and error handling. This service returns JSON and
+nothing else: no HTML, no rendered page, no UI bundle.
 
 ## What you get
 
@@ -108,8 +103,8 @@ copy-paste fetch calls, caching advice, error handling, and a drop-in widget:
 | `POST /v1/mirror` | run a normal request over bodies the caller fetched — same parser, different socket |
 | `/v1/raw/{provider}` | one publisher's payload, unmerged — for reverse-engineering work |
 | `/v1/selftest` | runs every endpoint in-process and reports pass/fail, with content assertions |
-| `/widget.js` | a drop-in embeddable card, no dependencies |
-| `/` | a dashboard that renders all of it |
+| `/openapi.json` | the machine-readable contract |
+| `/` | a JSON index of every endpoint, derived from the router |
 
 ```bash
 curl -s 'localhost:8080/v1/current?q=Hyderabad, Pakistan&units=metric' | jq .current
@@ -274,9 +269,8 @@ weatherapi/
   core/        models · codes · units · astro · http · cache · mirror · aggregate · render
   providers/   open_meteo · met_no · nws · weather_com · bbc · metoffice · msn
                · accuweather · timeanddate · yahoo  + registry
-  api/         FastAPI app
-  cli.py       serve · providers · probe · get · astro · selftest
-web/           the dashboard (single file, no build step)
+  api/         FastAPI app (JSON only)
+  cli.py       serve · providers · probe · get · astro · selftest · verify
 fixtures/
   captured/    real responses from Open-Meteo, committed, with a manifest
   <provider>/  generated shape-accurate payloads for the other nine

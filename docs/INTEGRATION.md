@@ -84,23 +84,6 @@ navigator.geolocation.getCurrentPosition(async ({ coords }) => {
 Ask the server for a name rather than reverse-geocoding yourself — pass bare coordinates
 and `location.label` comes back filled in.
 
-## Embedding the widget
-
-If you want a card without writing any of the above:
-
-```html
-<script src="https://weatherapi-gray.vercel.app/widget.js"
-        data-city="Hyderabad, Pakistan"
-        data-units="metric"
-        data-days="3"
-        data-theme="dark"></script>
-```
-
-It renders into a shadow root (so it cannot collide with your CSS), uses the visitor's
-geolocation when `data-city` is omitted, and refreshes every 10 minutes. Other attributes:
-`data-target="#slot"` to render in place, `data-api` if the script is self-hosted, and
-`data-lat` / `data-lon`.
-
 ## Caching
 
 The edge sends `Cache-Control: public, max-age=0, s-maxage=60,
@@ -131,7 +114,7 @@ carries `warnings: []` — surface those in a console, not the UI.
 
 ## Attribution
 
-Open-Meteo data is CC BY 4.0: keep the credit line (the widget renders one) and link to
+Open-Meteo data is CC BY 4.0: keep the attribution string the API returns and link to
 <https://open-meteo.com/>. The API already returns the required string in
 `sources[].attribution` if you would rather render it yourself.
 

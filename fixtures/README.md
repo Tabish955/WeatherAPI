@@ -17,7 +17,7 @@ The rest of this file is about the second kind.
 each real service (see `docs/ENDPOINTS.md` for the evidence behind every claim); the
 *values* are synthetic London weather. They are internally consistent, and they are
 deliberately not identical across providers — the disagreements are what exercise the
-consensus maths in the tests and the dashboard.
+consensus maths in the tests and in `serve --demo`.
 
 ```
 open_meteo/   forecast.json  air.json  geocode.json

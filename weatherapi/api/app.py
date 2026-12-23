@@ -19,11 +19,11 @@ from typing import Annotated
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse
 
 from ..core.aggregate import WANT_ALL, Engine, astro_range
 from ..core.astro import resolve_tz
-from ..core.config import ROOT, get_settings
+from ..core.config import get_settings
 from ..core.mirror import MirrorClient
 from ..core.models import GeoPoint
 from ..core.render import render_astro, render_bundle, render_day, render_geo, render_hour
@@ -33,7 +33,6 @@ from ..providers.registry import BY_ID, PRIORITY, meta_catalogue
 from ..providers.open_meteo import ARCHIVE as OPEN_METEO_ARCHIVE, OpenMeteo
 
 VERSION = "0.2.0"
-DASHBOARD = ROOT / "web" / "index.html"
 
 
 @asynccontextmanager
@@ -63,9 +62,14 @@ app = FastAPI(
         "`units=scientific` (m/s)."
     ),
     lifespan=lifespan,
+    # JSON only. No Swagger UI, no ReDoc, no landing page: the OpenAPI document is
+    # the contract, and everything else this service returns is data.
+    docs_url=None,
+    redoc_url=None,
+    openapi_url="/openapi.json",
 )
-# Public, read-only, keyless: any origin may call it, and a browser preflight must
-# succeed for a website that posts to /v1/mirror from its own origin.
+# Public, read-only, keyless: any origin may call it, and a preflight must succeed
+# for clients that POST to /v1/mirror from their own origin.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -178,43 +182,39 @@ def _units(raw: str) -> UnitSystem:
 
 
 # --- routes -------------------------------------------------------------------
-_FALLBACK_HTML = """<!doctype html><meta charset="utf-8"><title>WeatherAPI</title>
-<style>body{{font:15px/1.6 system-ui,sans-serif;max-width:38rem;margin:12vh auto;padding:0 1.5rem;
-background:#0b0f18;color:#e8eef8}}a{{color:#54d1ff}}code{{background:#141b28;padding:.15em .4em;
-border-radius:4px}}</style>
-<h1>WeatherAPI</h1>
-<p>The API is running. The bundled dashboard was not included in this deployment, so
-this is the plain landing page.</p>
-<ul>
-  <li><a href="/docs">Interactive API docs</a></li>
-  <li><a href="/openapi.json">OpenAPI schema</a></li>
-  <li><a href="/v1/forecast?q=Hyderabad, Pakistan">Example forecast</a></li>
-</ul>
-<p>Call <code>/v1/current?q=City</code> or <code>/v1/forecast?q=City&amp;days=7</code>.</p>
-"""
-
-
 @app.get("/", include_in_schema=False)
-async def index(request: Request):
-    if DASHBOARD.exists():
-        return HTMLResponse(DASHBOARD.read_text(encoding="utf-8"))
-    return HTMLResponse(_FALLBACK_HTML)
+async def index() -> dict:
+    """Machine-readable index.
 
+    Derived from the router itself, so it cannot drift from what is actually served.
+    """
+    from fastapi.routing import APIRoute
 
-@app.get("/dashboard", include_in_schema=False)
-async def dashboard():
-    return RedirectResponse("/")
-
-
-@app.get("/widget.js", include_in_schema=False)
-async def widget():
-    """Drop-in card for embedding on any page: <script src=\"...\" data-city=\"...\">"""
-    path = ROOT / "web" / "widget.js"
-    if not path.exists():
-        raise HTTPException(404, "widget not bundled in this deployment")
-    return Response(path.read_text(encoding="utf-8"),
-                    media_type="application/javascript",
-                    headers={"Cache-Control": "public, max-age=3600"})
+    endpoints = []
+    for route in app.routes:
+        if not isinstance(route, APIRoute) or route.path == "/":
+            continue
+        endpoints.append({
+            "path": route.path,
+            "methods": sorted(m for m in route.methods - {"HEAD", "OPTIONS"}),
+            "summary": (route.summary or route.name.replace("_", " ")),
+            "tags": route.tags,
+        })
+    return {
+        "service": "WeatherAPI",
+        "version": VERSION,
+        "format": "json",
+        "openapi": "/openapi.json",
+        "selftest": "/v1/selftest",
+        "units": ["metric", "imperial", "uk", "scientific"],
+        "quickstart": {
+            "current": "/v1/current?q=Karachi",
+            "forecast": "/v1/forecast?q=Karachi&days=7&hours=24",
+            "astro": "/v1/astro?q=Karachi&days=3",
+            "air": "/v1/air?q=Karachi",
+        },
+        "endpoints": sorted(endpoints, key=lambda e: e["path"]),
+    }
 
 
 @app.get("/v1/health", tags=["meta"])
@@ -504,8 +504,8 @@ async def history(
 async def selftest(request: Request) -> dict:
     """Run every endpoint in-process and report what actually came back.
 
-    One request instead of fifteen: call this after a deploy, from a monitor, or from
-    the dashboard. It performs real upstream calls (through the cache) for the network
+    One request instead of fifteen: call this after a deploy or from a monitor.
+    a monitor. It performs real upstream calls (through the cache) for the network
     sections, and asserts on the content, not just the status codes.
     """
     from .selftest import run as run_checks
@@ -516,22 +516,6 @@ async def selftest(request: Request) -> dict:
                              "providers": sorted(p.meta.id for p in
                                                  engine_of(request).providers())}
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
-
-
-@app.get("/v1/debug/request", tags=["debug"])
-async def debug_request(request: Request) -> dict:
-    """What the runtime actually handed us. Is the rewrite eating the path?"""
-    interesting = {"host", "accept", "user-agent", "x-forwarded-for", "x-forwarded-proto",
-                   "x-vercel-original-path", "x-original-path", "x-forwarded-uri",
-                   "x-invoke-path", "x-rewrite-url", "x-vercel-id", "x-matched-path"}
-    headers = {k.lower(): v for k, v in request.headers.items() if k.lower() in interesting}
-    return {
-        "path": request.url.path,
-        "query": request.url.query,
-        "root_path": request.scope.get("root_path"),
-        "raw_path": (request.scope.get("raw_path") or b"").decode("latin-1"),
-        "headers": headers,
-    }
 
 
 @app.get("/v1/raw/{provider_id}", tags=["debug"])

@@ -259,6 +259,16 @@ def _geocode(p: dict) -> Problem:
     return None
 
 
+def _index(p: dict) -> Problem:
+    if p.get("format") != "json":
+        raise AssertionError("the index does not declare its format")
+    if not p.get("endpoints"):
+        raise AssertionError("the index lists no endpoints")
+    if "/v1/current" not in {e["path"] for e in p["endpoints"]}:
+        raise AssertionError("the index is missing /v1/current")
+    return None
+
+
 def _openapi(p: dict) -> Problem:
     paths = _need(p, "paths")
     for route in ("/v1/forecast", "/v1/current", "/v1/history", "/v1/mirror",
@@ -336,13 +346,10 @@ CHECKS: list[Check] = [
           verify=lambda p: None if p["units"]["temperature"] == "°F"
           else (_ for _ in ()).throw(AssertionError("imperial did not switch units")),
           group="units"),
-    Check("landing", "GET", "/", group="static", content_type="text/html",
-          note="the dashboard, served by the same app"),
-    Check("docs", "GET", "/docs", group="static", content_type="text/html",
-          note="interactive reference"),
-    Check("widget", "GET", "/widget.js", group="static",
-          content_type="application/javascript",
-          note="the embeddable card, as JavaScript"),
+    Check("index", "GET", "/", group="meta", verify=_index,
+          note="machine-readable index, JSON only"),
+    Check("no-html", "GET", "/docs", expect=404, group="meta",
+          note="no rendered surface exists"),
     Check("error-422", "GET", "/v1/forecast", expect=422, group="errors",
           note="no location supplied"),
     Check("error-404", "GET", "/v1/raw/nope", expect=404, group="errors"),

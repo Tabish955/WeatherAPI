@@ -1,7 +1,7 @@
 """Fixture builder.
 
 The repository ships *shape-accurate* sample payloads for every adapter so the whole
-engine can be exercised, and the dashboard demonstrated, without a single outbound
+engine can be exercised, and a deployment demonstrated, without a single outbound
 request. They are generated, not scraped: the field names, nesting and units were
 copied from the real services (see docs/ENDPOINTS.md for the evidence behind each),
 but the numbers are synthetic London weather that is internally consistent and
