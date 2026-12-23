@@ -78,7 +78,12 @@ app.add_middleware(
 
 # --- dependency ---------------------------------------------------------------
 def engine_of(request: Request) -> Engine:
-    return request.app.state.engine
+    engine = getattr(request.app.state, "engine", None)
+    if engine is None:
+        # Some runtimes invoke the ASGI app without running lifespan; do not 500 for that.
+        engine = Engine()
+        request.app.state.engine = engine
+    return engine
 
 
 EngineDep = Annotated[Engine, Depends(engine_of)]
@@ -493,6 +498,24 @@ async def history(
         body["astro"] = [render_astro(row, system) for row in
                          astro_range(start_date, span, location.lat, location.lon, timezone)]
     return body
+
+
+@app.get("/v1/selftest", tags=["meta"])
+async def selftest(request: Request) -> dict:
+    """Run every endpoint in-process and report what actually came back.
+
+    One request instead of fifteen: call this after a deploy, from a monitor, or from
+    the dashboard. It performs real upstream calls (through the cache) for the network
+    sections, and asserts on the content, not just the status codes.
+    """
+    from .selftest import run as run_checks
+
+    result = await run_checks(request.app)
+    result["version"] = VERSION
+    result["environment"] = {"offline": get_settings().offline,
+                             "providers": sorted(p.meta.id for p in
+                                                 engine_of(request).providers())}
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/v1/raw/{provider_id}", tags=["debug"])

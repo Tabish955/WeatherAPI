@@ -102,6 +102,7 @@ copy-paste fetch calls, caching advice, error handling, and a drop-in widget:
 | `/v1/plan/{provider}` | the upstream URLs a request *would* fetch, for clients that can reach them |
 | `POST /v1/mirror` | run a normal request over bodies the caller fetched — same parser, different socket |
 | `/v1/raw/{provider}` | one publisher's payload, unmerged — for reverse-engineering work |
+| `/v1/selftest` | runs every endpoint in-process and reports pass/fail, with content assertions |
 | `/widget.js` | a drop-in embeddable card, no dependencies |
 | `/` | a dashboard that renders all of it |
 
