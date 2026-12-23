@@ -123,11 +123,13 @@ def test_astro_handles_the_arctic(client):
 def test_aggregate_exposes_the_merge_arithmetic(client):
     body = client.get("/v1/aggregate", params={"q": "London", "days": 3, "hours": 6}).json()
     fields = {f["field"]: f for f in body["consensus"]["fields"]}
-    assert "temp_c" in fields
-    entry = fields["temp_c"]
+    assert "current.temp_c" in fields
+    entry = fields["current.temp_c"]
     assert 0 <= entry["agreement"] <= 1
     assert entry["n"] >= 2
-    assert any(f["field"] == "temp_max_c" for f in body["consensus"]["fields"])
+    # Hourly and daily agreement are summarised, one row per field, with a bucket count.
+    assert "daily.temp_max_c" in fields
+    assert fields["hourly.temp_c"]["n"] >= 2
 
 
 def test_raw_endpoint_returns_one_provider_unmerged(client):

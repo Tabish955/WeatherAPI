@@ -91,7 +91,7 @@ async def test_hourly_merge_aligns_across_timezones(engine):
     hours, agreements, _ = engine._merge_hours([a, b], 4)
     assert len(hours) == 1, "the same UTC hour must collapse into one row"
     assert hours[0].temp_c == pytest.approx(13.0, abs=0.1)
-    assert any(f.field == "temp_c" for f in agreements)
+    assert any(f.field == "hourly.temp_c" for f in agreements)
 
 
 async def test_hourly_merge_keeps_gaps_rather_than_inventing_hours(engine):

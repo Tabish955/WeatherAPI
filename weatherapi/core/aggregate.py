@@ -125,6 +125,31 @@ def _jsonable(value):
     return value
 
 
+def _summarise_agreements(rows: list[FieldAgreement], prefix: str) -> list[FieldAgreement]:
+    """Collapse per-bucket agreement into one row per field.
+
+    A 48-hour merge produces 48 comparisons of `temp_c`; publishing all of them buries
+    the signal. Consumers want "temperature agreed to within 0.4 degrees on average,
+    worst spread 2.1" -- one line per field, with the bucket count attached.
+    """
+    grouped: dict[str, list[FieldAgreement]] = {}
+    for row in rows:
+        grouped.setdefault(row.field, []).append(row)
+    out: list[FieldAgreement] = []
+    for name, items in grouped.items():
+        spreads = [i.spread for i in items if i.spread is not None]
+        scores = [i.agreement for i in items if i.agreement is not None]
+        out.append(FieldAgreement(
+            field=f"{prefix}.{name}",
+            value=None,
+            spread=round(sum(spreads) / len(spreads), 3) if spreads else None,
+            agreement=round(sum(scores) / len(scores), 3) if scores else None,
+            n=sum(i.n for i in items),
+            values={},
+        ))
+    return sorted(out, key=lambda f: -f.n)
+
+
 class Engine:
     """Owns the transport, the provider set, and the merge policy."""
 
@@ -266,6 +291,8 @@ class Engine:
             bundle.current, agreements, disagreements = self._merge_section(
                 [row[0] for row in current_rows], [row[1] for row in current_rows],
                 [row[2] for row in current_rows])
+            for agreement in agreements:
+                agreement.field = f"current.{agreement.field}"
             consensus.fields.extend(agreements)
             consensus.disagreements.extend(disagreements)
 
@@ -281,6 +308,8 @@ class Engine:
 
         if Section.AIR in want:
             bundle.air_quality, agreements = self._merge_air(ordered)
+            for agreement in agreements:
+                agreement.field = f"air.{agreement.field}"
             consensus.fields.extend(agreements)
 
         if Section.MARINE in want:
@@ -471,9 +500,12 @@ class Engine:
                                         [row[1] for row in rows],
                                         [row[2] for row in rows], key="time")
             merged.append(result.model)
-            agreements.extend(a for a in result.agreements if a.field in {"temp_c", "precip_prob_pct"})
-            disagreements.extend(result.disagreements)
-        return merged, agreements[:40], disagreements[:20]
+            agreements.extend(a for a in result.agreements
+                              if a.field in {"temp_c", "precip_prob_pct", "wind_kph"})
+            if result.disagreements:
+                stamp = key.strftime("%H:%MZ")
+                disagreements.extend(f"hourly {stamp} {text}" for text in result.disagreements)
+        return merged, _summarise_agreements(agreements, "hourly"), disagreements[:12]
 
     def _merge_days(self, payloads: list[ProviderPayload], days: int):
         buckets: dict[Date, list[tuple[Day, float, str]]] = {}
@@ -490,9 +522,13 @@ class Engine:
                                         [row[1] for row in rows],
                                         [row[2] for row in rows], key="date")
             merged.append(result.model)
-            agreements.extend(a for a in result.agreements if a.field in {"temp_max_c", "temp_min_c"})
-            disagreements.extend(result.disagreements)
-        return merged, agreements[:40], disagreements[:20]
+            agreements.extend(a for a in result.agreements
+                              if a.field in {"temp_max_c", "temp_min_c", "precip_prob_pct",
+                                             "wind_max_kph"})
+            if result.disagreements:
+                disagreements.extend(f"{key.isoformat()} {text}"
+                                     for text in result.disagreements)
+        return merged, _summarise_agreements(agreements, "daily"), disagreements[:8]
 
     def _merge_air(self, payloads: list[ProviderPayload]):
         rows = [(p.air_quality, self._weight(p.provider), p.provider)
