@@ -1,6 +1,15 @@
 # Fixtures
 
-Shape-accurate sample payloads for every adapter, plus the generator that produces them.
+Two kinds of file live here and they are not interchangeable:
+
+* **`captured/`** — real responses from Open-Meteo, stored verbatim, with a manifest
+  recording the exact URLs. These are evidence. `tests/test_open_meteo_live.py` asserts
+  the numbers they contain.
+* **`<provider>/`** — generated, shape-accurate payloads for the other nine adapters,
+  produced by `weatherapi/fixtures_builder.py`. These are scaffolding for adapters whose
+  hosts this project could not reach, and they say so.
+
+The rest of this file is about the second kind.
 
 ## What these are
 

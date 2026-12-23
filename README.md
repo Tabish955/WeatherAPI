@@ -1,6 +1,42 @@
 # WeatherAPI
 
-**One schema over ten weather publishers — with the disagreements left visible.**
+**A working weather API out of the box, and one schema over ten publishers when you want
+them — with the disagreements left visible.**
+
+Open-Meteo is the default source: public, documented, key-free, CC BY 4.0, and the only
+publisher here that can be used as-is without scraping anyone's markup. One command gives
+you a running API with real forecast, hourly, daily, air quality, marine, astronomy and
+history data:
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+
+weatherapi serve                       # http://localhost:8080 — real data, no keys
+```
+
+That is the whole setup. Then:
+
+```bash
+curl -s 'localhost:8080/v1/forecast?q=Hyderabad, Pakistan&days=7&hours=24' | jq .current
+curl -s 'localhost:8080/v1/history?q=London&start=2026-12-01&end=2026-12-02' | jq .daily
+```
+
+Other entry points:
+
+```bash
+weatherapi selftest        # offline invariants, no network
+weatherapi probe           # ask every enabled publisher what it actually returns
+weatherapi serve --demo    # fixture-backed: works with no egress at all
+```
+
+`--demo` replays recorded payloads, so it works on a plane, in CI, or in a sandbox with no
+outbound internet (which is where this was built — see *Verification* below). The bundled
+dashboard notices when it is being served sample data and, if the browser has internet,
+fetches Open-Meteo directly and posts the bodies back to `/v1/mirror` for the server to
+parse — same adapter, same merge, no sockets on the server.
+
+### Why more than one publisher
 
 Ten publishers give you ten JSON shapes, ten condition vocabularies and ten unit
 systems. AccuWeather calls it `WeatherIcon`, the Met Office calls it `W`, MET Norway
@@ -11,16 +47,16 @@ This project queries them concurrently, normalises everything into one canonical
 merges field by field, solves the astronomy locally, and **tells you where the sources
 disagreed** instead of averaging the disagreement into a plausible-looking lie.
 
-```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
+### Adding the other nine publishers
 
-weatherapi selftest                    # offline invariants, no network
-weatherapi serve --demo                # API + dashboard on :8080, fixture-backed
+```bash
+WEATHERAPI_PROVIDERS=all weatherapi serve          # the whole catalogue
+WEATHERAPI_PROVIDERS=open_meteo,met_no,bbc ...     # or pick
 ```
 
-`--demo` runs entirely from recorded fixtures, so it works on a plane, in CI, and in a
-sandbox with no egress (which is where this was built — see *Verification* below).
+Without that variable only Open-Meteo runs. The rest scrape HTML or carry a publisher's
+own credentials, so they are opt-in: turning them on is a decision you make on purpose
+(and `/v1/providers` tells you which of them are currently live).
 
 ## What you get
 
@@ -36,14 +72,18 @@ sandbox with no egress (which is where this was built — see *Verification* bel
 | `/v1/aggregate` | the bundle **plus** the merge arithmetic: per-field spread and agreement |
 | `/v1/providers` | the capability matrix, licences and evidence class per source |
 | `/v1/geocode` | place search |
+| `/v1/history` | observed past weather from the reanalysis archive (1940 → ~5 days ago) |
+| `/v1/plan/{provider}` | the upstream URLs a request *would* fetch, for clients that can reach them |
+| `POST /v1/mirror` | run a normal request over bodies the caller fetched — same parser, different socket |
 | `/v1/raw/{provider}` | one publisher's payload, unmerged — for reverse-engineering work |
 | `/` | a dashboard that renders all of it |
 
 ```bash
 curl -s 'localhost:8080/v1/current?q=Hyderabad, Pakistan&units=metric' | jq .current
 curl -s 'localhost:8080/v1/forecast?lat=25.396&lon=68.378&units=uk&days=7' | jq .daily[0]
-curl -s 'localhost:8080/v1/aggregate?q=London' | jq '.consensus.fields[] | select(.field=="temp_c")'
+curl -s 'localhost:8080/v1/aggregate?q=London' | jq '.consensus.fields[] | select(.field=="current.temp_c")'
 curl -s 'localhost:8080/v1/astro?q=Tromso&lat=69.65&lon=18.96&days=2' | jq .astro[0].sun
+curl -s 'localhost:8080/v1/history?q=London&start=2026-12-01&end=2026-12-02&include=hourly' | jq .daily
 ```
 
 ## Anatomy of a response
@@ -84,9 +124,17 @@ says how much they disagreed, and `/v1/raw/{provider}` shows the untranslated pa
 
 ## Publishers
 
+Enabled with no configuration (`WEATHERAPI_PROVIDERS` unset = `open_meteo` only):
+
 | Provider | Auth | Sections | Merge weight | Evidence |
 |---|---|---|---|---|
-| Open-Meteo | none | current, hourly, daily, air, marine, geocode | 1.00 | observed |
+| **Open-Meteo** (default) | none | current, hourly, daily, air, marine, geocode, **history** | 1.00 | verified live² |
+
+Opt-in via `WEATHERAPI_PROVIDERS=all` or an explicit list:
+
+| Provider | Auth | Sections | Merge weight | Evidence |
+|---|---|---|---|---|
+| Open-Meteo | none | see above | 1.00 | observed |
 | MET Norway (yr.no) | none¹ | current, hourly, daily | 1.00 | observed |
 | NOAA / NWS | none | current, hourly, daily, alerts (US only) | 1.00 | observed |
 | Met Office (DataPoint) | publishable key | current, hourly, daily (UK) | 0.95 | observed |
@@ -139,8 +187,8 @@ illumination.
 |---|---|---|
 | `WEATHERAPI_OFFLINE` | `0` | fixtures only, no sockets |
 | `WEATHERAPI_FIXTURE_FALLBACK` | `0` | on network failure, replay a fixture instead of erroring |
-| `WEATHERAPI_PROVIDERS` | — | restrict/choose adapters, e.g. `open_meteo,met_no` |
-| `WEATHERAPI_DEFAULT_PROVIDERS` | 8 sources | the default fan-out set |
+| `WEATHERAPI_PROVIDERS` | *unset* → Open-Meteo only | `all`, or a list like `open_meteo,met_no,bbc` |
+| `WEATHERAPI_DEFAULT_PROVIDERS` | `open_meteo` | the fan-out set when the above is unset |
 | `WEATHERAPI_CACHE` | `.cache/weatherapi.sqlite3` | response cache path |
 | `WEATHERAPI_TTL_CURRENT` | `600` | seconds |
 | `WEATHERAPI_TIMEOUT` | `8` | per-request seconds |
@@ -152,47 +200,63 @@ illumination.
 
 ## Verification — read this bit
 
-This repository was built in an environment with **no outbound route to any weather
-host**. Every adapter that talks to an undocumented endpoint was therefore written
-against fixtures, and the fixtures are synthetic-but-shape-accurate
-(`fixtures/README.md`). The endpoint dossier labels each claim **observed**,
-**derived** or **inferred** instead of implying a uniform certainty.
+Two tiers, and they are not the same tier.
 
-Close the gap on a machine with egress, in one command:
+**Open-Meteo is verified against the live service.** Every parameter name the adapter
+sends was exercised against the real endpoints, and genuine responses are committed in
+`fixtures/captured/` (`MANIFEST.md` records the exact URLs). `tests/test_open_meteo_live.py`
+runs the production parser over those bytes and asserts what the service actually
+reported — 25.3 °C, 1016.5 hPa, wind 107°, sunset 17:47, US AQI 147, 0.48 m swell,
+Hyderabad resolving to Telangana. As a bonus the two implementations of astronomy
+agree: Open-Meteo serves sunrise 06:42 / sunset 17:47 for Hyderabad, and the local
+NOAA solver lands within two minutes of both.
+
+**The other nine adapters are not.** They were written in an environment with no
+outbound route to any weather host, against shape-accurate fixtures
+(`fixtures/README.md`), and `docs/ENDPOINTS.md` labels each claim **observed**,
+**derived** or **inferred** rather than implying uniform certainty. They do not run
+until you enable them, and `probe` is how you find out what they really return:
 
 ```bash
-weatherapi probe --record --query London    # live status, latency, sections, payloads
+WEATHERAPI_PROVIDERS=all weatherapi probe --record --query London
 ```
-
-Then re-run `pytest`. What is already verified without any network: the canonical schema,
-unit algebra, condition crosswalk, merge arithmetic, HTTP contract, and astronomy
-against published times (`tests/test_units_astro.py`).
 
 ## Tests
 
 ```bash
-python -m pytest -q        # 122 tests, hermetic, ~1 s
+python -m pytest -q        # 144 tests, hermetic, ~1 s
 weatherapi selftest        # 12 invariant checks, no pytest needed
 ```
+
+The suite opens no sockets. It covers the canonical schema, unit algebra, the condition
+crosswalk, one contract test per adapter, the merge arithmetic (outlier rejection,
+circular mean, tie-breaks), the HTTP surface, an astronomy comparison against published
+almanac times, and — for Open-Meteo — a comparison against responses the service really
+sent.
 
 ## Layout
 
 ```
 weatherapi/
-  core/        models · codes · units · astro · http · cache · aggregate · render
+  core/        models · codes · units · astro · http · cache · mirror · aggregate · render
   providers/   open_meteo · met_no · nws · weather_com · bbc · metoffice · msn
                · accuweather · timeanddate · yahoo  + registry
   api/         FastAPI app
   cli.py       serve · providers · probe · get · astro · selftest
 web/           the dashboard (single file, no build step)
-fixtures/      shape-accurate payloads + the generator that makes them
+fixtures/
+  captured/    real responses from Open-Meteo, committed, with a manifest
+  <provider>/  generated shape-accurate payloads for the other nine
 docs/          ENDPOINTS.md (the RE dossier) · ARCHITECTURE.md
-tests/         codes · units/astro · providers · aggregate · api
+tests/         codes · units/astro · providers · open-meteo-live · aggregate · api
 ```
 
 ## Legal, in one paragraph
 
-Every endpoint used here is reachable by an anonymous browser GET; the identifiers are
+Open-Meteo — the source that runs by default — is free for non-commercial use under
+CC BY 4.0 and asks only for attribution and fair use; their commercial tier exists if you
+need it. The other nine are a different matter. Every endpoint they use is reachable by
+an anonymous browser GET; the identifiers are
 publishable application keys that ship in the vendors' own clients, not user
 credentials. Nothing bypasses authentication, paywalls or CAPTCHAs, and the code
 rate-limits itself. That said: **some of these sources do not permit redistribution**

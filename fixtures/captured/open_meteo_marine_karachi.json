@@ -1,0 +1,25 @@
+{
+  "latitude": 24.791664,
+  "longitude": 67.04167,
+  "generationtime_ms": 0.0966787338256836,
+  "utc_offset_seconds": 18000,
+  "timezone": "Asia/Karachi",
+  "timezone_abbreviation": "GMT+5",
+  "elevation": 8.0,
+  "current_units": {
+    "time": "iso8601",
+    "interval": "seconds",
+    "wave_height": "m",
+    "wave_direction": "\u00b0",
+    "wave_period": "s",
+    "sea_surface_temperature": "\u00b0C"
+  },
+  "current": {
+    "time": "2026-12-23T19:15",
+    "interval": 900,
+    "wave_height": 0.48,
+    "wave_direction": 189,
+    "wave_period": 14.7,
+    "sea_surface_temperature": 23.2
+  }
+}

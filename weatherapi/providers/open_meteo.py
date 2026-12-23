@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import date as Date
 from datetime import datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from ..core.astro import is_daylight
@@ -23,6 +24,7 @@ from ..core.units import beaufort, dew_point_c, wind_direction_compass
 from .base import Meta, Provider, ProviderPayload, Section
 
 BASE = "https://api.open-meteo.com/v1/forecast"
+ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
 AIR = "https://air-quality-api.open-meteo.com/v1/air-quality"
 MARINE = "https://marine-api.open-meteo.com/v1/marine"
 GEOCODE = "https://geocoding-api.open-meteo.com/v1/search"
@@ -47,6 +49,24 @@ DAILY_FIELDS = (
 )
 
 
+# History uses the archive model (ERA5/ERA5-Land blended with the national reanalyses).
+# Every name below was checked against the live endpoint -- see fixtures/captured/.
+HISTORY_DAILY = (
+    "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,"
+    "snowfall_sum,precipitation_hours,wind_speed_10m_max,wind_gusts_10m_max,"
+    "wind_direction_10m_dominant,sunrise,sunset,daylight_duration"
+)
+HISTORY_HOURLY = (
+    "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,weather_code,"
+    "cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m"
+)
+
+
+def _url(base: str, params: dict[str, Any]) -> str:
+    """Build the exact URL the adapter would call (used by /v1/plan)."""
+    return f"{base}?{urlencode(params)}"
+
+
 def _f(value: Any) -> float | None:
     """Coerce to float, mapping Open-Meteo's nulls to None."""
     if value is None:
@@ -55,6 +75,9 @@ def _f(value: Any) -> float | None:
         return round(float(value), 3)
     except (TypeError, ValueError):
         return None
+
+
+_NOW = object()   # sentinel: "apply the usual now-1h cut-off"
 
 
 def _dt(text: str | None, tz: ZoneInfo) -> datetime | None:
@@ -86,8 +109,7 @@ class OpenMeteo(Provider):
 
     async def geocode(self, query: str, limit: int = 8) -> list[GeoPoint]:
         res = await self.client.get(
-            "open_meteo", GEOCODE,
-            params={"name": query, "count": limit, "language": "en", "format": "json"},
+            "open_meteo", GEOCODE, params=self.geocode_params(query, limit),
             ttl_s=self.settings.ttl_geocode_s, fixture="geocode",
         )
         out: list[GeoPoint] = []
@@ -104,6 +126,88 @@ class OpenMeteo(Provider):
             ))
         return out
 
+    # --- request planning ---------------------------------------------------
+    # One source of truth for every URL we call. `fetch()` runs them itself; the
+    # `/v1/plan` + `/v1/mirror` pair hands the same URLs to a caller that *can*
+    # reach the network when the server cannot, and parses what comes back with
+    # this same code. Neither path can drift from the other.
+    def forecast_params(self, loc: GeoPoint, days: int) -> dict[str, Any]:
+        return {
+            "latitude": round(loc.lat, 4), "longitude": round(loc.lon, 4),
+            "timezone": "auto", "forecast_days": max(1, min(days, 16)),
+            "current": CURRENT_FIELDS, "hourly": HOURLY_FIELDS, "daily": DAILY_FIELDS,
+            "wind_speed_unit": "kmh", "temperature_unit": "celsius",
+            "precipitation_unit": "mm",
+        }
+
+    def air_params(self, loc: GeoPoint) -> dict[str, Any]:
+        return {
+            "latitude": round(loc.lat, 4), "longitude": round(loc.lon, 4),
+            "timezone": "auto",
+            "current": ("european_aqi,us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,"
+                        "sulphur_dioxide,ozone,alder_pollen,birch_pollen,grass_pollen,"
+                        "mugwort_pollen,olive_pollen,ragweed_pollen"),
+        }
+
+    def marine_params(self, loc: GeoPoint) -> dict[str, Any]:
+        return {
+            "latitude": round(loc.lat, 4), "longitude": round(loc.lon, 4),
+            "timezone": "auto",
+            "current": "wave_height,wave_direction,wave_period,sea_surface_temperature",
+        }
+
+    def geocode_params(self, query: str, limit: int = 8) -> dict[str, Any]:
+        return {"name": query, "count": limit, "language": "en", "format": "json"}
+
+    def history_params(self, loc: GeoPoint, start: Date, end: Date) -> dict[str, Any]:
+        return {
+            "latitude": round(loc.lat, 4), "longitude": round(loc.lon, 4),
+            "timezone": "auto", "start_date": start.isoformat(), "end_date": end.isoformat(),
+            "daily": HISTORY_DAILY, "hourly": HISTORY_HOURLY,
+            "wind_speed_unit": "kmh", "temperature_unit": "celsius",
+            "precipitation_unit": "mm",
+        }
+
+    def plan(self, loc: GeoPoint, want: set[str], *, days: int = 7) -> dict[str, str]:
+        """The URLs this provider would fetch, so a browser can fetch them instead."""
+        slots = {"forecast": _url(BASE, self.forecast_params(loc, days))}
+        if Section.AIR in want:
+            slots["air"] = _url(AIR, self.air_params(loc))
+        if Section.MARINE in want:
+            slots["marine"] = _url(MARINE, self.marine_params(loc))
+        return slots
+
+    async def history(self, loc: GeoPoint, start: Date, end: Date
+                      ) -> tuple[list[Day], list[Hour], ProviderPayload]:
+        """Observed past weather from the archive model (ERA5 / national reanalyses)."""
+        if end < start:
+            raise ValueError("end date is before start date")
+        if (end - start).days > 366:
+            raise ValueError("history range is limited to 366 days per request")
+        if start < Date(1940, 1, 1):
+            raise ValueError("the archive starts on 1940-01-01")
+        tz = ZoneInfo(loc.timezone) if loc.timezone else ZoneInfo("UTC")
+        res = await self.client.get(
+            "open_meteo", ARCHIVE, params=self.history_params(loc, start, end),
+            ttl_s=self.settings.ttl_daily_s, fixture="archive",
+        )
+        data = res.json()
+        payload = self.payload()
+        payload.raw_url = str(res.url)
+        payload.cached = res.cached
+        payload.fixture = res.fixture
+        payload.latency_ms = res.elapsed_ms
+        tzname = data.get("timezone")
+        if tzname:
+            try:
+                tz = ZoneInfo(tzname)
+            except Exception:  # noqa: BLE001
+                pass
+        days = self._daily(data, tz, 400)
+        hours = self._hourly(data, tz, loc, 24 * 400, since=None)
+        payload.sections.update({Section.DAILY, Section.HOURLY})
+        return days, hours, payload
+
     async def fetch(self, loc: GeoPoint, want: set[str], *, hours: int,
                     days: int) -> ProviderPayload:
         payload = self.payload()
@@ -114,13 +218,7 @@ class OpenMeteo(Provider):
         if want & {Section.CURRENT, Section.HOURLY, Section.DAILY, Section.ASTRO}:
             res = await self.client.get(
                 "open_meteo", BASE,
-                params={
-                    "latitude": round(loc.lat, 4), "longitude": round(loc.lon, 4),
-                    "timezone": "auto", "forecast_days": forecast_days,
-                    "current": CURRENT_FIELDS, "hourly": HOURLY_FIELDS, "daily": DAILY_FIELDS,
-                    "wind_speed_unit": "kmh", "temperature_unit": "celsius",
-                    "precipitation_unit": "mm",
-                },
+                params=self.forecast_params(loc, forecast_days),
                 ttl_s=self.settings.ttl_hourly_s, fixture="forecast",
             )
             data = res.json()
@@ -147,15 +245,7 @@ class OpenMeteo(Provider):
         if Section.AIR in want:
             try:
                 air = await self.client.get(
-                    "open_meteo", AIR,
-                    params={
-                        "latitude": round(loc.lat, 4), "longitude": round(loc.lon, 4),
-                        "timezone": "auto",
-                        "current": ("european_aqi,us_aqi,pm10,pm2_5,carbon_monoxide,"
-                                    "nitrogen_dioxide,sulphur_dioxide,ozone,alder_pollen,"
-                                    "birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,"
-                                    "ragweed_pollen"),
-                    },
+                    "open_meteo", AIR, params=self.air_params(loc),
                     ttl_s=self.settings.ttl_current_s, fixture="air",
                 )
                 payload.air_quality = self._air(air.json(), tz)
@@ -166,10 +256,7 @@ class OpenMeteo(Provider):
         if Section.MARINE in want:
             try:
                 sea = await self.client.get(
-                    "open_meteo", MARINE,
-                    params={"latitude": round(loc.lat, 4), "longitude": round(loc.lon, 4),
-                            "timezone": "auto",
-                            "current": "wave_height,wave_direction,wave_period,sea_surface_temperature"},
+                    "open_meteo", MARINE, params=self.marine_params(loc),
                     ttl_s=self.settings.ttl_hourly_s, fixture="marine",
                 )
                 payload.marine = self._marine(sea.json(), tz)
@@ -210,14 +297,16 @@ class OpenMeteo(Provider):
             wind_chill_c=None,
         )
 
-    def _hourly(self, data: dict, tz: ZoneInfo, loc: GeoPoint, hours: int) -> list[Hour]:
+    def _hourly(self, data: dict, tz: ZoneInfo, loc: GeoPoint, hours: int,
+                since: datetime | None = _NOW) -> list[Hour]:
+        """Parse the hourly block. `since=None` keeps every hour (history mode)."""
         block = data.get("hourly") or {}
         times = block.get("time") or []
         out: list[Hour] = []
-        now = datetime.now(tz) - timedelta(hours=1)
+        cutoff = (datetime.now(tz) - timedelta(hours=1)) if since is _NOW else since
         for i, stamp in enumerate(times):
             when = _dt(stamp, tz)
-            if when is None or when < now:
+            if when is None or (cutoff is not None and when < cutoff):
                 continue
             def at(name: str) -> float | None:
                 series = block.get(name) or []
@@ -316,4 +405,4 @@ def _aqi_category(us_aqi: float | None) -> str | None:
     return "hazardous"
 
 
-__all__ = ["OpenMeteo", "BASE"]
+__all__ = ["OpenMeteo", "BASE", "ARCHIVE"]

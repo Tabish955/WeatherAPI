@@ -58,6 +58,8 @@ def build_providers(client: HttpClient, settings: Settings | None = None,
                     only: Iterable[str] | None = None) -> list[Provider]:
     settings = settings or get_settings()
     wanted = [p for p in (only or settings.enabled_providers or settings.default_providers) if p]
+    if any(w.lower() == "all" for w in wanted):
+        wanted = list(PRIORITY)
     unknown = [w for w in wanted if w not in BY_ID]
     if unknown:
         raise ValueError(f"unknown provider(s): {', '.join(unknown)}; "

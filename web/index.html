@@ -24,6 +24,16 @@
     box-shadow:0 0 18px rgba(84,209,255,.75)}
   .brand small{display:block;font-weight:450;font-size:11.5px;color:var(--dim);letter-spacing:.02em}
   .controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .badge{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+    color:var(--dim);background:rgba(255,255,255,.03);white-space:nowrap}
+  .badge i{width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
+  .badge.live{color:#04160e;background:linear-gradient(135deg,var(--good),#8ef0be);
+    border-color:transparent;font-weight:700}
+  .badge.sample{color:var(--warm);border-color:rgba(255,180,92,.4);background:rgba(255,180,92,.09)}
+  .badge.busy{color:var(--accent);border-color:rgba(84,209,255,.4);background:rgba(84,209,255,.08)}
+  .source-note{margin-top:10px;padding:11px 13px;border-radius:12px;font-size:12.5px;
+    border:1px solid rgba(84,209,255,.28);background:rgba(84,209,255,.07);color:#cfe9f7}
   input[type=search],select{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);
     border-radius:11px;padding:10px 13px;font:inherit;font-size:13.5px;outline:none;min-width:190px}
   input[type=search]:focus,select:focus{border-color:rgba(84,209,255,.55);box-shadow:0 0 0 3px rgba(84,209,255,.13)}
@@ -104,9 +114,10 @@
 </head>
 <body>
 <header>
-  <div class="brand"><span class="dot"></span><div>WeatherAPI<small>one schema · ten publishers · disagreements left visible</small></div></div>
+  <div class="brand"><span class="dot"></span><div>WeatherAPI<small>one schema · ten publishers · disagreements left visible</small></div>
+    <span class="badge" id="transport"><i></i><span id="transportText">connecting…</span></span></div>
   <div class="controls">
-    <input id="q" type="search" list="places" placeholder="City or place…" value="London" autocomplete="off">
+    <input id="q" type="search" list="places" placeholder="City or place…" value="Hyderabad, Pakistan" autocomplete="off">
     <datalist id="places"></datalist>
     <select id="units">
       <option value="metric">°C · km/h</option>
@@ -173,6 +184,7 @@
   <div class="sub" id="provSub"></div>
   <div style="overflow-x:auto"><table id="provTable"></table></div>
   <div style="margin-top:16px;overflow-x:auto"><table id="consTable"></table></div>
+  <div id="sourceNote"></div>
   <div id="warnBox" class="muted" style="margin-top:12px"></div>
 </section>
 
@@ -226,20 +238,100 @@ const fmtDay = iso => new Date(iso + 'T12:00:00').toLocaleDateString([], {weekda
 const num = (v, d=0) => v===null||v===undefined ? '—' : (Math.round(v*10**d)/10**d);
 
 let state = {units:'metric'};
+const DEFAULT_PLACE = 'Hyderabad, Pakistan';
+
+function setBadge(kind, text){
+  const el = $('#transport');
+  el.className = 'badge' + (kind ? ' ' + kind : '');
+  $('#transportText').textContent = text;
+}
+
+function isSample(d){
+  return !d || !d.current || (d.warnings||[]).some(w => /fixture replay/i.test(w));
+}
+
+async function viaServer(q, units, days){
+  const res = await fetch(`/v1/forecast?q=${encodeURIComponent(q)}&units=${units}&days=${days}&hours=24`);
+  if(!res.ok){
+    const err = await res.json().catch(()=>({detail:res.statusText}));
+    throw new Error(typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail||err));
+  }
+  return res.json();
+}
+
+/* The preview sandbox has no route to the public internet, but the browser does.
+   So the browser fetches the URLs /v1/plan hands it, and the *server* parses the
+   bodies through its normal adapter at /v1/mirror -- same parser, same units, same
+   merge. Only the socket moves. */
+async function viaBrowser(q, units, days){
+  const parts = q.split(',').map(t=>t.trim()).filter(Boolean);
+  const name = parts[0] || q;
+  const qualifier = parts.slice(1).join(' ').toLowerCase();
+  const geoRes = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name='
+    + encodeURIComponent(name));
+  if(!geoRes.ok) throw new Error('geocoder returned ' + geoRes.status);
+  const hits = (await geoRes.json()).results || [];
+  if(!hits.length) throw new Error(`no place called “${name}”`);
+  const match = qualifier
+    ? hits.find(h => [h.country, h.country_code, h.admin1, h.admin2]
+        .filter(Boolean).join(' ').toLowerCase().includes(qualifier))
+    : null;
+  const hit = match || hits[0];
+
+  const qs = new URLSearchParams({lat: hit.latitude, lon: hit.longitude, name: hit.name,
+    tz: hit.timezone || '', days, sections: 'current,hourly,daily,astro,air,marine'});
+  const planRes = await fetch('/v1/plan/open_meteo?' + qs);
+  if(!planRes.ok) throw new Error('plan returned ' + planRes.status);
+  const plan = await planRes.json();
+
+  const responses = {};
+  await Promise.all(Object.entries(plan.urls || {}).map(async ([slot, url]) => {
+    try{
+      const r = await fetch(url, {mode:'cors', cache:'no-store'});
+      if(r.ok) responses[slot] = await r.json();
+    }catch(_){ /* this slot will simply be absent */ }
+  }));
+  if(!responses.forecast) throw new Error('browser could not reach api.open-meteo.com');
+
+  const mirrorRes = await fetch('/v1/mirror', {
+    method:'POST', headers:{'content-type':'application/json'},
+    body: JSON.stringify({location: plan.point, responses, units, days: Number(days), hours: 24,
+      sections: 'current,hourly,daily,astro,air,marine'})
+  });
+  if(!mirrorRes.ok) throw new Error('mirror returned ' + mirrorRes.status);
+  return mirrorRes.json();
+}
 
 async function load(){
-  const q = $('#q').value.trim() || 'London';
+  const q = $('#q').value.trim() || DEFAULT_PLACE;
   const units = $('#units').value; state.units = units;
   const days = $('#days').value;
   document.body.classList.add('loading');
+  setBadge('busy', 'loading');
+  $('#sourceNote').innerHTML = '';
   try{
-    const res = await fetch(`/v1/forecast?q=${encodeURIComponent(q)}&units=${units}&days=${days}&hours=24`);
-    if(!res.ok){
-      const err = await res.json().catch(()=>({detail:res.statusText}));
-      throw new Error(typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail||err));
+    let data = await viaServer(q, units, days);
+    if(isSample(data)){
+      setBadge('busy', 'fetching live…');
+      try{
+        data = await viaBrowser(q, units, days);
+        setBadge('live', 'live · via your browser');
+        $('#sourceNote').innerHTML = '<div class="source-note"><b>Live data, fetched by your browser.</b> '
+          + 'This preview server has no outbound internet, so the page fetched the Open-Meteo URLs '
+          + 'listed by <code>/v1/plan</code> and posted them back to <code>/v1/mirror</code>, where the '
+          + 'normal adapter parsed them. Deployed anywhere with normal egress, no such step is needed.</div>';
+      }catch(e){
+        setBadge('sample', 'sample data');
+        $('#sourceNote').innerHTML = '<div class="source-note">Showing <b>recorded sample data</b>: '
+          + 'the server cannot reach the network and the browser fetch failed ('
+          + (e.message || 'blocked') + ').</div>';
+      }
+    }else{
+      setBadge('live', 'live · open-meteo');
     }
-    render(await res.json());
+    render(data);
   }catch(e){
+    setBadge('sample', 'error');
     $('#cond').textContent = 'Could not load: ' + e.message;
     $('#place').textContent = 'Check the API server and try again.';
   }finally{

@@ -38,16 +38,46 @@ astronomy solver — which is checked against published almanac times to within 
 
 ---
 
-## Open-Meteo — **observed** · no key
+## Open-Meteo — **verified live** · no key · the default source
 
-The floor of the system: if everything else breaks, this still answers.
+The floor of the system and, as of this revision, the only source that runs out of the
+box: if everything else is unavailable, unlicensed or has been redesigned, this still
+answers.
 
 | Surface | URL | Notes |
 |---|---|---|
 | Forecast | `https://api.open-meteo.com/v1/forecast` | current + hourly + daily in one call |
+| History | `https://archive-api.open-meteo.com/v1/archive` | reanalysis, 1940 → ~5 days ago |
 | Air quality | `https://air-quality-api.open-meteo.com/v1/air-quality` | US + EU AQI, six pollutants, six pollens |
 | Marine | `https://marine-api.open-meteo.com/v1/marine` | wave height/period/direction, sea temperature |
 | Geocoding | `https://geocoding-api.open-meteo.com/v1/search` | returns `timezone`, `country_code`, `population` |
+
+Verified on 2026-12-23 by real requests, not by reading the docs: every parameter name
+below was sent to the live service and accepted, and the responses are committed under
+`fixtures/captured/` with a manifest. What that bought us:
+
+* the ten archive parameters (`rain_sum`, `snowfall_sum`, `precipitation_hours`,
+  `wind_gusts_10m_max`, `wind_direction_10m_dominant`, `daylight_duration`, …) are
+  confirmed present on the archive host, which is a different codebase from the forecast
+  host and does not carry every forecast variable;
+* `snowfall` is centimetres and `snow_depth` is metres — two different units in the same
+  response;
+* `precipitation_hours` is a float (17.0), not an integer;
+* the archive's daily aggregates reconcile with its own hourly series (sum of hourly
+  precipitation over 2026-12-01 = 7.80 mm = `precipitation_sum`), which is the invariant
+  the parser relies on. It is asserted in the tests.
+
+Archive-specific behaviour:
+
+* **Data lags by roughly five days.** Ask for yesterday and you get an error, not a
+  guess. `/v1/history` defaults to yesterday and surfaces the upstream message.
+* Range is capped at 366 days per request and starts at 1940-01-01; both are enforced
+  locally with a 422 rather than round-tripped.
+
+Geocoding specifics worth knowing: results are ranked by population, so `Hyderabad`
+returns Telangana (7.0 M) before Sindh (1.9 M) — §"Hyderabad problem" below — and the
+second result preserves its diacritics (`Hyderābād`). Do not fold them; people search
+with them.
 
 Key parameters used: `latitude`, `longitude`, `timezone=auto`, `forecast_days`,
 `current=…`, `hourly=…`, `daily=…`, `wind_speed_unit=kmh`, `temperature_unit=celsius`,
@@ -63,7 +93,16 @@ Quirks worth knowing:
 * `is_day` is an integer 0/1, not a boolean.
 * Air-quality and marine are different hosts with different rate limits.
 
+**Transport, when the server has no egress.** `/v1/plan/open_meteo` returns the exact
+URLs the adapter would call, and `POST /v1/mirror` accepts the bodies back and parses them
+through the same code. That exists because this project was built in a sandbox with no
+route to `api.open-meteo.com` while the *browser* had one. It is not a mock and not a
+separate parser: the same adapter, the same validation, the same merge. Deployed with
+normal egress, neither endpoint is used.
+
 Licence: CC BY 4.0 — attribution is required and is carried in `sources[].attribution`.
+The free tier is for non-commercial use; Open-Meteo sells a commercial tier, and if you
+are monetising this, buy it.
 
 ---
 
@@ -280,6 +319,23 @@ Quirks:
 * Alerts are CAP with real polygons — the only genuine alert source in this catalogue.
 
 ---
+
+## The "Hyderabad problem" — why a gazetteer needs help
+
+`q=Hyderabad, Pakistan` is an ordinary thing to type and a reliably wrong thing to send
+to a gazetteer unchanged: Open-Meteo's geocoder answers `Hyderabad` with Telangana's 7.0 M
+city and never reaches the Sindh one 1,900 km away. The resolver therefore splits the
+query, searches the bare name with a wider limit, and prefers a hit whose country, region
+or country code matches the qualifier:
+
+```
+"Hyderabad, Pakistan"  -> name="Hyderabad", qualifier="pakistan" -> 25.397, 68.377 (Sindh)
+"Hyderabad"            -> no qualifier                           -> 17.384, 78.456 (Telangana)
+"London, United Kingdom" -> qualifier="united kingdom"           -> the right London
+```
+
+If nothing matches the qualifier the top-ranked result is used, so a bad qualifier
+degrades to the unqualified answer instead of a 404.
 
 # Cross-cutting normalisation
 

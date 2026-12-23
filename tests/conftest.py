@@ -17,6 +17,9 @@ def _offline_environment():
     """Pin the whole session to fixtures so CI never touches the internet."""
     os.environ["WEATHERAPI_OFFLINE"] = "1"
     os.environ["WEATHERAPI_CACHE_ENABLED"] = "0"
+    # The suite exercises the whole catalogue; the shipped default is Open-Meteo alone
+    # and tests/test_api.py pins that separately.
+    os.environ["WEATHERAPI_PROVIDERS"] = "all"
     os.environ.setdefault("WEATHERAPI_FIXTURES", str(ROOT / "fixtures"))
     from weatherapi import fixtures_builder
     from weatherapi.core.config import reset_settings
@@ -24,6 +27,18 @@ def _offline_environment():
     fixtures_builder.ensure_fresh()
     reset_settings()
     yield
+    reset_settings()
+
+
+@pytest.fixture()
+def open_meteo_only(monkeypatch):
+    """A settings object as a fresh clone gets it: Open-Meteo only, no keys."""
+    from weatherapi.core.config import get_settings, reset_settings
+
+    monkeypatch.delenv("WEATHERAPI_PROVIDERS", raising=False)
+    monkeypatch.delenv("WEATHERAPI_DEFAULT_PROVIDERS", raising=False)
+    reset_settings()
+    yield get_settings()
     reset_settings()
 
 

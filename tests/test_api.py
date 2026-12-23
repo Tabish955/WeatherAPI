@@ -7,10 +7,19 @@ in Celsius.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from weatherapi.api.app import app
+
+CAPTURED = Path(__file__).resolve().parents[1] / "fixtures" / "captured"
+
+
+def captured(name: str) -> dict:
+    return json.loads((CAPTURED / name).read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")
@@ -32,7 +41,8 @@ def test_openapi_and_docs_are_published(client):
     paths = schema["paths"]
     for route in ("/v1/forecast", "/v1/current", "/v1/hourly", "/v1/daily",
                   "/v1/astro", "/v1/alerts", "/v1/air", "/v1/aggregate", "/v1/providers",
-                  "/v1/health", "/v1/geocode", "/v1/raw/{provider_id}"):
+                  "/v1/health", "/v1/geocode", "/v1/raw/{provider_id}",
+                  "/v1/history", "/v1/mirror", "/v1/plan/{provider_id}"):
         assert route in paths
     assert client.get("/docs").status_code == 200
 
@@ -171,3 +181,127 @@ def test_coordinates_without_a_name_are_reverse_geocoded(client):
                                              "sections": "current"}).json()
     assert body["location"]["latitude"] == pytest.approx(51.5074)
     assert body["location"]["timezone"]
+
+
+# --- Open-Meteo is the shipped default --------------------------------------
+def test_default_provider_set_is_open_meteo(open_meteo_only):
+    """A fresh clone, no keys, no configuration: one keyless source."""
+    assert open_meteo_only.default_providers == ["open_meteo"]
+    with TestClient(app) as fresh:
+        body = fresh.get("/v1/providers").json()
+    assert body["enabled"] == ["open_meteo"]
+    enabled = {p["id"] for p in body["providers"] if p["enabled"]}
+    assert enabled == {"open_meteo"}
+    # The catalogue still advertises everything, so opt-in is discoverable.
+    assert body["count"] >= 10
+    assert "WEATHERAPI_PROVIDERS=all" in body["hint"]
+
+
+# --- /v1/plan ---------------------------------------------------------------
+def test_plan_returns_the_urls_the_adapter_would_call(client):
+    body = client.get("/v1/plan/open_meteo",
+                      params={"lat": 17.385, "lon": 78.4867, "name": "Hyderabad",
+                              "tz": "Asia/Kolkata", "days": 3, "sections": "all"}).json()
+    urls = body["urls"]
+    assert set(urls) == {"forecast", "air", "marine"}
+    forecast = urls["forecast"]
+    assert forecast.startswith("https://api.open-meteo.com/v1/forecast?")
+    for fragment in ("latitude=17.385", "longitude=78.4867", "forecast_days=3",
+                     "wind_speed_unit=kmh", "current=temperature_2m", "daily=weather_code"):
+        assert fragment in forecast
+    assert urls["air"].startswith("https://air-quality-api.open-meteo.com/v1/air-quality?")
+    assert "us_aqi" in urls["air"]
+    assert body["location"]["latitude"] == pytest.approx(17.385)
+
+
+def test_plan_is_501_for_a_provider_with_no_single_url(client):
+    response = client.get("/v1/plan/accuweather", params={"q": "London"})
+    assert response.status_code == 501
+    assert "no single URL" in response.json()["detail"]
+
+
+def test_plan_unknown_provider_is_404(client):
+    assert client.get("/v1/plan/nope", params={"q": "London"}).status_code == 404
+
+
+# --- /v1/mirror -------------------------------------------------------------
+def mirror_body(**overrides) -> dict:
+    body = {
+        "location": {"name": "Hyderabad", "lat": 17.385, "lon": 78.4867,
+                     "timezone": "Asia/Kolkata", "country": "India", "country_code": "IN"},
+        "responses": {
+            "forecast": captured("open_meteo_forecast_hyderabad.json"),
+            "air": captured("open_meteo_air_hyderabad.json"),
+        },
+        "units": "metric", "days": 3, "hours": 6,
+        "sections": "current,hourly,daily,astro,air",
+    }
+    body.update(overrides)
+    return body
+
+
+def test_mirror_parses_caller_supplied_payloads(client):
+    response = client.post("/v1/mirror", json=mirror_body())
+    assert response.status_code == 200
+    body = response.json()
+    current = body["current"]
+    assert current["temperature"] == 25.3
+    assert current["condition"]["label"] == "Overcast"
+    assert current["pressure"] == 1016.5
+    assert current["wind"]["speed"] == 8.5
+    assert current["wind"]["compass"] == "ESE"
+    assert [d["temperature"]["max"] for d in body["daily"]] == [29.0, 27.6, 27.5]
+    assert body["air_quality"]["aqi"]["us"] == 147
+    assert body["meta"]["transport"] == "mirror"
+    assert set(body["meta"]["slots_used"]) == {"forecast", "air"}
+    # Astro is solved locally, so it needs no slot at all.
+    assert body["astro"][0]["sun"]["sunrise"].startswith("2026-12-23T06:42")
+
+
+def test_mirror_is_honest_about_missing_slots(client):
+    body = client.post("/v1/mirror",
+                       json=mirror_body(responses={"air": captured("open_meteo_air_hyderabad.json")}))
+    assert body.status_code == 200
+    payload = body.json()
+    source = payload["sources"][0]
+    assert source["ok"] is False
+    assert "no body supplied for slot 'forecast'" in source["error"]
+
+
+def test_mirror_requires_a_location_and_at_least_one_body(client):
+    assert client.post("/v1/mirror", json={"responses": {"forecast": {}}}).status_code == 422
+    assert client.post("/v1/mirror",
+                       json={"location": {"lat": 1, "lon": 2}, "responses": {}}).status_code == 422
+
+
+def test_mirror_honours_units(client):
+    body = client.post("/v1/mirror", json=mirror_body(units="imperial")).json()
+    assert body["units"]["temperature"] == "°F"
+    assert body["current"]["temperature"] == pytest.approx(77.5, abs=0.05)    # 25.3 °C
+    assert body["daily"][0]["temperature"]["max"] == pytest.approx(84.2, abs=0.01)
+
+
+# --- /v1/history ------------------------------------------------------------
+def test_history_reads_the_archive(client):
+    body = client.get("/v1/history",
+                      params={"lat": 51.5074, "lon": -0.1278, "name": "London",
+                              "tz": "Europe/London", "start": "2026-12-01",
+                              "end": "2026-12-02", "include": "hourly,astro"}).json()
+    assert body["range"] == {"start": "2026-12-01", "end": "2026-12-02", "days": 2}
+    assert [d["date"] for d in body["daily"]] == ["2026-12-01", "2026-12-02"]
+    first = body["daily"][0]
+    assert (first["temperature"]["max"], first["temperature"]["min"]) == (13.0, 10.5)
+    assert first["precipitation"]["total"] == 7.8
+    assert first["sun"]["sunrise"].startswith("2026-12-01T07:43")
+    assert len(body["hourly"]) == 48
+    assert len(body["astro"]) == 2
+    assert body["source"]["id"] == "open_meteo"
+
+
+def test_history_rejects_bad_ranges(client):
+    base = {"lat": 51.5, "lon": -0.12}
+    assert client.get("/v1/history", params={**base, "start": "yesterday"}).status_code == 422
+    assert client.get("/v1/history",
+                      params={**base, "start": "2026-12-05", "end": "2026-12-01"}).status_code == 422
+    assert client.get("/v1/history",
+                      params={**base, "start": "1900-01-01", "end": "1900-01-02"}).status_code == 422

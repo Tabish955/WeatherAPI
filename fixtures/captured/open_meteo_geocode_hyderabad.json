@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "id": 1269843,
+      "name": "Hyderabad",
+      "latitude": 17.38405,
+      "longitude": 78.45636,
+      "elevation": 515.0,
+      "feature_code": "PPLA",
+      "country_code": "IN",
+      "admin1_id": 1254788,
+      "admin2_id": 1269844,
+      "timezone": "Asia/Kolkata",
+      "population": 6993262,
+      "country_id": 1269750,
+      "country": "India",
+      "admin1": "Telangana",
+      "admin2": "Hyderabad District"
+    },
+    {
+      "id": 1176734,
+      "name": "Hyder\u0101b\u0101d",
+      "latitude": 25.39689,
+      "longitude": 68.37718,
+      "elevation": 14.0,
+      "feature_code": "PPLA2",
+      "country_code": "PK",
+      "admin1_id": 1164807,
+      "admin2_id": 1176733,
+      "timezone": "Asia/Karachi",
+      "population": 1921275,
+      "country_id": 1168579,
+      "country": "Pakistan",
+      "admin1": "Sindh",
+      "admin2": "Hyderabad District"
+    },
+    {
+      "id": 1177364,
+      "name": "Hyderabad",
+      "latitude": 31.34602,
+      "longitude": 71.69621,
+      "elevation": 161.0,
+      "feature_code": "PPL",
+      "country_code": "PK",
+      "admin1_id": 1167710,
+      "admin2_id": 7418966,
+      "timezone": "Asia/Karachi",
+      "country_id": 1168579,
+      "country": "Pakistan",
+      "admin1": "Punjab",
+      "admin2": "Bhakkar District"
+    }
+  ],
+  "generationtime_ms": 0.103569
+}

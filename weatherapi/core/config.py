@@ -82,11 +82,13 @@ class Settings:
     enabled_providers: list[str] = field(default_factory=lambda: [
         part.strip() for part in os.getenv("WEATHERAPI_PROVIDERS", "").split(",")
         if part.strip()])
+    # Open-Meteo is the default because it is the only publisher in the catalogue that
+    # is public, documented, key-free and licensed for exactly this use. The other nine
+    # are opt-in: they scrape markup or carry third-party keys, so turning them on is a
+    # deliberate act. `WEATHERAPI_PROVIDERS=all` enables the lot.
     default_providers: list[str] = field(default_factory=lambda: [
-        part.strip() for part in os.getenv(
-            "WEATHERAPI_DEFAULT_PROVIDERS",
-            "open_meteo,met_no,weather_com,nws,msn,bbc,metoffice,accuweather",
-        ).split(",") if part.strip()])
+        part.strip() for part in os.getenv("WEATHERAPI_DEFAULT_PROVIDERS", "open_meteo")
+        .split(",") if part.strip()])
 
     # --- vendor credentials / publishable identifiers ----------------------
     # These are the literals embedded in the vendors' public web clients (see

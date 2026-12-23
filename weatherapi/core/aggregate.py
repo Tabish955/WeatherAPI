@@ -125,6 +125,57 @@ def _jsonable(value):
     return value
 
 
+def _split_qualifier(query: str) -> tuple[str, str | None]:
+    """`"Hyderabad, Pakistan"` -> `("Hyderabad", "pakistan")`."""
+    parts = [part.strip() for part in query.split(",") if part.strip()]
+    if len(parts) < 2:
+        return query.strip(), None
+    return parts[0], " ".join(parts[1:]).lower()
+
+
+def _best_match(results: list[GeoPoint], qualifier: str | None) -> GeoPoint | None:
+    """First result whose country, region or country code matches the qualifier."""
+    if not qualifier:
+        return None
+    needle = qualifier.strip().lower()
+    for point in results:
+        haystack = " ".join(str(part) for part in (
+            point.country, point.country_code, point.admin1, point.admin2) if part).lower()
+        if needle in haystack or (point.country_code or "").lower() == needle:
+            return point
+    return None
+
+
+def astro_range(start: Date, days: int, lat: float, lon: float,
+                tz) -> list[Astro]:
+    """Solved astronomy for `days` days from `start`, as canonical Astro records."""
+    out: list[Astro] = []
+    for day in compute_astro_range(start, days, lat, lon, tz):
+        out.append(Astro(
+            date=day.date, timezone=day.timezone,
+            sunrise=day.sunrise, sunset=day.sunset, solar_noon=day.solar_noon,
+            day_length_seconds=day.day_length_seconds,
+            civil_twilight_begin=day.civil_twilight_begin,
+            civil_twilight_end=day.civil_twilight_end,
+            nautical_twilight_begin=day.nautical_twilight_begin,
+            nautical_twilight_end=day.nautical_twilight_end,
+            astronomical_twilight_begin=day.astronomical_twilight_begin,
+            astronomical_twilight_end=day.astronomical_twilight_end,
+            golden_hour_morning_end=day.golden_hour_morning_end,
+            golden_hour_evening_start=day.golden_hour_evening_start,
+            blue_hour_morning=day.blue_hour_morning,
+            blue_hour_evening=day.blue_hour_evening,
+            max_solar_altitude=day.max_solar_altitude,
+            moonrise=day.moonrise, moonset=day.moonset,
+            moon_illumination=day.moon_illumination,
+            moon_phase_angle=day.moon_phase_angle,
+            moon_phase_name=day.moon_phase_name,
+            polar_day=day.polar_day, polar_night=day.polar_night,
+            computed=True,
+        ))
+    return out
+
+
 def _summarise_agreements(rows: list[FieldAgreement], prefix: str) -> list[FieldAgreement]:
     """Collapse per-bucket agreement into one row per field.
 
@@ -218,6 +269,13 @@ class Engine:
         if not query:
             raise ValueError("provide either `q` or `lat`+`lon`")
 
+        # "Hyderabad, Pakistan" is a perfectly ordinary thing for a person to type and
+        # a reliably bad thing to send to a gazetteer, which will happily return the
+        # larger Hyderabad in India. Split the qualifier off, search the bare name, and
+        # prefer a hit whose country or region matches what the caller said.
+        bare, qualifier = _split_qualifier(query)
+        qualifier = qualifier or country_code
+
         errors: list[str] = []
         for provider in self.providers():
             if Section.GEOCODE not in provider.meta.capabilities:
@@ -226,12 +284,12 @@ class Engine:
             if geocode is None:
                 continue
             try:
-                results = await geocode(query, limit=1)
+                results = await geocode(bare, limit=10 if qualifier else 1)
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"{provider.meta.id}: {exc}")
                 continue
             if results:
-                return results[0]
+                return _best_match(results, qualifier) or results[0]
         raise ValueError(f"could not resolve {query!r}"
                          + (f" ({'; '.join(errors)})" if errors else ""))
 
@@ -566,33 +624,7 @@ class Engine:
     @staticmethod
     def _astro(loc: GeoPoint, days: int) -> list[Astro]:
         tz = resolve_tz(loc.timezone)
-        start = datetime.now(tz).date()
-        computed = compute_astro_range(start, days, loc.lat, loc.lon, tz)
-        out: list[Astro] = []
-        for day in computed:
-            out.append(Astro(
-                date=day.date, timezone=day.timezone,
-                sunrise=day.sunrise, sunset=day.sunset, solar_noon=day.solar_noon,
-                day_length_seconds=day.day_length_seconds,
-                civil_twilight_begin=day.civil_twilight_begin,
-                civil_twilight_end=day.civil_twilight_end,
-                nautical_twilight_begin=day.nautical_twilight_begin,
-                nautical_twilight_end=day.nautical_twilight_end,
-                astronomical_twilight_begin=day.astronomical_twilight_begin,
-                astronomical_twilight_end=day.astronomical_twilight_end,
-                golden_hour_morning_end=day.golden_hour_morning_end,
-                golden_hour_evening_start=day.golden_hour_evening_start,
-                blue_hour_morning=day.blue_hour_morning,
-                blue_hour_evening=day.blue_hour_evening,
-                max_solar_altitude=day.max_solar_altitude,
-                moonrise=day.moonrise, moonset=day.moonset,
-                moon_illumination=day.moon_illumination,
-                moon_phase_angle=day.moon_phase_angle,
-                moon_phase_name=day.moon_phase_name,
-                polar_day=day.polar_day, polar_night=day.polar_night,
-                computed=True,
-            ))
-        return out
+        return astro_range(datetime.now(tz).date(), days, loc.lat, loc.lon, tz)
 
     @staticmethod
     def _attach_astro(daily: list[Day], astro: list[Astro]) -> list[Day]:

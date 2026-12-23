@@ -17,19 +17,22 @@ import time
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from ..core.aggregate import WANT_ALL, Engine
+from ..core.aggregate import WANT_ALL, Engine, astro_range
+from ..core.astro import resolve_tz
 from ..core.config import ROOT, get_settings
+from ..core.mirror import MirrorClient
 from ..core.models import GeoPoint
-from ..core.render import render_bundle, render_geo
+from ..core.render import render_astro, render_bundle, render_day, render_geo, render_hour
 from ..core.units import UnitSystem
 from ..providers.base import Section
 from ..providers.registry import BY_ID, PRIORITY, meta_catalogue
+from ..providers.open_meteo import ARCHIVE as OPEN_METEO_ARCHIVE, OpenMeteo
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 DASHBOARD = ROOT / "web" / "index.html"
 
 
@@ -46,19 +49,23 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="WeatherAPI",
     version=VERSION,
-    summary="One schema over ten weather publishers, with the disagreements left visible.",
+    summary="Open-Meteo by default; ten publishers and a consensus report when you want them.",
     description=(
-        "A normalised weather API that queries AccuWeather, weather.com / Weather "
-        "Underground, the Met Office, the BBC, MSN, Yahoo, MET Norway, Open-Meteo and "
-        "NOAA/NWS concurrently, merges them field by field, solves astronomy locally, "
-        "and reports where the sources disagreed.\n\n"
+        "Runs with no keys and no configuration: Open-Meteo supplies current conditions, "
+        "hourly and daily forecasts, air quality, marine, geocoding and reanalysis "
+        "history, and the sun and moon are solved in-process.\n\n"
+        "Set `WEATHERAPI_PROVIDERS=all` to query AccuWeather, weather.com / Weather "
+        "Underground, the Met Office, the BBC, MSN, Yahoo, MET Norway and NOAA/NWS as "
+        "well -- merged field by field, with a per-field spread/agreement report and the "
+        "disagreements left visible rather than averaged away.\n\n"
         "Every value is converted once, at the edge: ask for `units=metric`, "
-        "`units=imperial`, or `units=uk` (Celsius with mph, the Met Office convention)."
+        "`units=imperial`, `units=uk` (Celsius with mph, the Met Office convention) or "
+        "`units=scientific` (m/s)."
     ),
     lifespan=lifespan,
 )
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"],
+    CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"],
 )
 
 
@@ -196,9 +203,16 @@ async def providers(engine: EngineDep) -> dict:
         row["available"] = ok
         if reason:
             row["unavailable_reason"] = reason
-    return {"count": len(catalogue), "providers": catalogue,
-            "priority": list(PRIORITY),
-            "sections": ["current", "hourly", "daily", "astro", "alerts", "air", "marine"]}
+    return {
+        "count": len(catalogue),
+        "providers": catalogue,
+        "enabled": sorted(live),
+        "priority": list(PRIORITY),
+        "sections": ["current", "hourly", "daily", "astro", "alerts", "air", "marine"],
+        "hint": ("Only enabled providers are queried. Open-Meteo needs no key and is on "
+                 "by default; set WEATHERAPI_PROVIDERS=all (or a comma-separated list) "
+                 "to add the rest."),
+    }
 
 
 @app.get("/v1/geocode", tags=["meta"])
@@ -310,6 +324,141 @@ async def aggregate(
     """Forecast plus the merge arithmetic: per-field spread and agreement scores."""
     return await bundles(engine, q, lat, lon, name, tz, _units(units), set(WANT_ALL),
                          hours, days, parse_providers(providers), True)
+
+
+@app.get("/v1/plan/{provider_id}", tags=["meta"])
+async def plan(provider_id: str, engine: EngineDep, q: CommonQuery = None,
+               lat: LatQuery = None, lon: LonQuery = None, name: str | None = None,
+               tz: str | None = None, days: DaysQuery = 7,
+               sections: str | None = Query(None, description="which slots to plan")) -> dict:
+    """The upstream URLs this request *would* fetch.
+
+    Pair with ``POST /v1/mirror``: a caller that can reach the network fetches these
+    URLs and posts the bodies back, and the server parses them with its normal adapter.
+    """
+    if provider_id not in BY_ID:
+        raise HTTPException(404, f"unknown provider {provider_id!r}")
+    provider = BY_ID[provider_id](engine.client, get_settings())
+    plan_fn = getattr(provider, "plan", None)
+    if plan_fn is None:
+        raise HTTPException(501, f"{provider_id} cannot plan requests; it scrapes or "
+                                 "needs credentials, so there is no single URL to fetch")
+    location = await resolve(engine, q, lat, lon, name, tz)
+    wanted = parse_sections(sections, {Section.CURRENT, Section.HOURLY, Section.DAILY,
+                                       Section.ASTRO})
+    return {
+        "provider": provider_id,
+        "location": render_geo(location),
+        # Ready to POST straight back to /v1/mirror as body.location.
+        "point": {"name": location.name, "lat": location.lat, "lon": location.lon,
+                  "timezone": location.timezone, "country": location.country,
+                  "country_code": location.country_code, "admin1": location.admin1,
+                  "admin2": location.admin2, "elevation_m": location.elevation_m,
+                  "population": location.population},
+        "urls": plan_fn(location, wanted, days=days),
+    }
+
+
+@app.post("/v1/mirror", tags=["meta"])
+async def mirror(payload: dict = Body(...)) -> dict:
+    """Run a normal request over bodies the caller fetched.
+
+    Body::
+
+        {"location": {"name": "Hyderabad", "lat": 17.38, "lon": 78.46,
+                      "timezone": "Asia/Kolkata", "country_code": "IN"},
+         "responses": {"forecast": {...}, "air": {...}},
+         "units": "metric", "days": 7, "hours": 24, "sections": "current,hourly,daily,astro"}
+
+    ``responses`` is keyed by the slot names from ``/v1/plan``. Parsing, merging and
+    rendering are the production code paths; only the socket is supplied by the caller.
+    """
+    raw_location = payload.get("location") or {}
+    if not isinstance(raw_location, dict) or "lat" not in raw_location or "lon" not in raw_location:
+        raise HTTPException(422, "body.location needs `lat` and `lon`")
+    fields = GeoPoint.model_fields
+    location = GeoPoint(**{k: v for k, v in raw_location.items() if k in fields})
+    responses = payload.get("responses")
+    if not isinstance(responses, dict) or not responses:
+        raise HTTPException(422, "body.responses must be an object of slot -> upstream body")
+
+    settings = get_settings()
+    client = MirrorClient(responses, settings=settings)
+    engine = Engine(client=client, settings=settings)
+    sections = parse_sections(payload.get("sections"), set(WANT_ALL))
+    days = int(payload.get("days") or 7)
+    hours = int(payload.get("hours") or 24)
+    units = _units(str(payload.get("units") or "metric"))
+    try:
+        bundle = await engine.bundle(location, want=sections, hours=hours, days=days)
+    finally:
+        await engine.aclose()
+    bundle.warnings.append(
+        "payloads supplied by the caller via /v1/mirror; parsed by the normal adapter")
+    rendered = render_bundle(bundle, units, sections)
+    rendered["meta"] = {"transport": "mirror", "slots_used": sorted(client.used),
+                        "sections": sorted(sections), "hours": hours, "days": days,
+                        "version": VERSION, "offline": settings.offline}
+    return rendered
+
+
+@app.get("/v1/history", tags=["weather"])
+async def history(
+    engine: EngineDep, q: CommonQuery = None, lat: LatQuery = None, lon: LonQuery = None,
+    name: str | None = None, tz: str | None = None, units: UnitsQuery = "metric",
+    start: str | None = Query(None, description="YYYY-MM-DD, default 7 days ago"),
+    end: str | None = Query(None, description="YYYY-MM-DD, default yesterday"),
+    include: str | None = Query(None, description="any of: hourly,astro"),
+) -> dict:
+    """Observed past weather from Open-Meteo's archive (ERA5 and national reanalyses).
+
+    The archive lags the present by roughly five days; ask for recent dates and the
+    upstream will refuse them rather than inventing numbers.
+    """
+    from datetime import date as Date
+    from datetime import timedelta
+
+    location = await resolve(engine, q, lat, lon, name, tz)
+    today = Date.today()
+    try:
+        end_date = Date.fromisoformat(end) if end else today - timedelta(days=1)
+        start_date = Date.fromisoformat(start) if start else end_date - timedelta(days=6)
+    except ValueError as exc:
+        raise HTTPException(422, f"dates must be YYYY-MM-DD: {exc}") from exc
+
+    provider = OpenMeteo(engine.client, get_settings())
+    try:
+        days, hours, source = await provider.history(location, start_date, end_date)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"archive unavailable: {exc}") from exc
+
+    system = _units(units)
+    wanted = {t.strip().lower() for t in (include or "").split(",") if t.strip()}
+    timezone = resolve_tz(location.timezone)
+    body: dict = {
+        "location": render_geo(location),
+        "units": system.describe(),
+        "range": {"start": start_date.isoformat(), "end": end_date.isoformat(),
+                  "days": len(days)},
+        "daily": [render_day(day, system) for day in days],
+        "source": {
+            "id": "open_meteo", "name": "Open-Meteo archive",
+            "url": str(source.raw_url) if source.raw_url else OPEN_METEO_ARCHIVE,
+            "attribution": provider.meta.attribution, "license": provider.meta.license,
+            "model": "ERA5 / ERA5-Land blended with national reanalyses",
+            "fixture": source.fixture,
+        },
+        "warnings": list(source.warnings),
+    }
+    if "hourly" in wanted:
+        body["hourly"] = [render_hour(hour, system) for hour in hours]
+    if "astro" in wanted:
+        span = min(366, (end_date - start_date).days + 1)
+        body["astro"] = [render_astro(row, system) for row in
+                         astro_range(start_date, span, location.lat, location.lon, timezone)]
+    return body
 
 
 @app.get("/v1/raw/{provider_id}", tags=["debug"])

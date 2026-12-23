@@ -74,10 +74,23 @@ async def test_open_meteo_air_quality_and_geocode(client, settings, london):
 
 
 async def test_met_no_converts_ms_to_kmh(client, settings, london):
+    import json
+
+    from weatherapi.core.config import FIXTURE_DIR
+
+    raw = json.loads((FIXTURE_DIR / "met_no" / "forecast.json").read_text())
+    series = [row["data"]["instant"]["details"]["wind_speed"]
+              for row in raw["properties"]["timeseries"]]
+
     payload = await provider("met_no", client, settings).fetch(
         london, {Section.CURRENT}, hours=1, days=1)
-    # Fixture says 4.2 m/s; canonical is km/h.
-    assert payload.current.wind_kph == pytest.approx(15.12, abs=0.1)
+    # MET Norway serves m/s and the adapter must emit km/h. The adapter picks the hour
+    # nearest "now", so identify which series value it used: dividing the output by 3.6
+    # must land on one of them. If the conversion were ever dropped, the output would
+    # equal a series value directly and this comparison would fail.
+    implied_ms = payload.current.wind_kph / 3.6
+    assert min(abs(implied_ms - value) for value in series) < 0.02
+    assert payload.current.wind_kph > 3
     assert payload.current.pressure_hpa > 900
 
 

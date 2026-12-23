@@ -54,6 +54,23 @@ Conversions plus Beaufort, compass, dew point (Magnus–Tetens), heat index (Rot
 wind chill (Environment Canada), apparent temperature (Steadman), UV categories,
 degree-days.
 
+### `core/mirror.py` — the transport is replaceable
+
+`HttpClient` is the only thing in the system that opens a socket. `MirrorClient`
+implements the same `get()` interface and answers from a dict of bodies the *caller*
+supplied. Everything above that line — adapters, merge, units, rendering — is unaware.
+
+That is what makes two otherwise-awkward things possible:
+
+* `GET /v1/plan/{provider}` asks the adapter for the URLs it would fetch (the adapters
+  build them from a single parameter-builder, so the plan cannot drift from reality);
+* `POST /v1/mirror` runs a complete request over bodies the caller fetched.
+
+This was built to work around a sandbox with no outbound route, but it is not a test
+double: the production parser runs over production bytes. It is also how you would run
+this API behind an egress proxy, or record a real upstream response and replay it in a
+bug report, without inventing a second code path.
+
 ### `core/astro.py` — astronomy without a network call
 NOAA's solar position algorithm (declination + equation of time, iterated hour angle)
 and Meeus' truncated lunar ephemeris. Covers sunrise/sunset, three twilight bands,
@@ -113,6 +130,14 @@ Canonical models → the JSON contract: unit-suffixed fields are renamed to plai
 (`temperature`, `wind.speed`, `precipitation.total`) and a `units` block declares what
 they mean. Nothing downstream can accidentally treat a Fahrenheit number as Celsius,
 because nothing downstream converts anything.
+
+### `providers/open_meteo.py` — forecast, history, air, marine, geocoding
+
+One adapter over four hosts. Each request is described by a parameter builder
+(`forecast_params`, `air_params`, `marine_params`, `geocode_params`, `history_params`) so
+that `fetch()`, `plan()` and `history()` all call the same URLs. History goes through the
+archive host and is parsed by the *same* `_daily`/`_hourly` functions as the forecast,
+with `since=None` to disable the "from now onwards" filter.
 
 ## Failure semantics
 

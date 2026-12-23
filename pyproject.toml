@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "weatherapi"
-version = "0.1.0"
+version = "0.2.0"
 description = "A normalised, multi-source weather API: one schema over AccuWeather, Timeanddate, Met Office, Weather Underground, MSN, Yahoo, weather.com, BBC and open feeds."
 readme = "README.md"
 requires-python = ">=3.10"
